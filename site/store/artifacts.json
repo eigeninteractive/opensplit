@@ -26,6 +26,7 @@
     "assets/icon/icon.png": "ee0ac75a31dab114a5b3675ae47b56a5de426391c85eaa80d6aa94b9a78418b3",
     "assets/splash/splash-icon-dark.png": "71463280770630b1b4e2ab658c31de63c7d74bb1a9b65c576ffc374b9b5c75e6",
     "assets/splash/splash-icon.png": "b43db83fae878bbae24c28068cfae3fbee8737750ba529ae86c2e9f233e6c2d3",
+    "assets/video/opener.mp4": "e91cc70f5fba1b87167c02a5acf15d93660a7028451c141834c0d6ca50c68e9d",
     "build.yaml": "7639b56f81097c48f4660783fa861b1eb8d9e968183bc378440a24c095684051",
     "lib/application/app_startup.dart": "c6d28c5cdb596d88b5248bf7160f21f86656c8f10c2fdee2af9fab27997372a4",
     "lib/application/backend_providers.dart": "b88885b96cb32ade58c01c9ad66b0341a039c657a9f060e8f79b5c6f94aa58bb",
