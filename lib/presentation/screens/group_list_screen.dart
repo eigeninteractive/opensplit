@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/ledger_providers.dart';
 import '../../application/preferences_providers.dart';
 import '../../application/session_providers.dart';
-import '../../application/sync_providers.dart';
 import '../../data/local/database.dart';
 import '../../data/repositories/drift_group_repository.dart';
 import '../../domain/avatar.dart';
@@ -47,7 +46,7 @@ class GroupListScreen extends ConsumerWidget {
         if (listing.isCurrent) listing,
     ];
     final overview = ref.watch(groupsOverviewProvider);
-    final currencies = ref.watch(currenciesProvider).value ?? const {};
+    final currencies = ref.watch(currenciesProvider).asData?.value ?? const {};
     final hasSidebar =
         MediaQuery.sizeOf(context).width >= navigationSidebarMinWidth;
 
@@ -65,14 +64,11 @@ class GroupListScreen extends ConsumerWidget {
       bottom: groups.isEmpty
           ? const InitialSyncProgress(label: 'Checking for your groups')
           : null,
-      // Disabled until the device has learned what a currency is, which is only
-      // ever true during a brand-new install's first sweep or on a rebuilt
-      // device with no connection.
+      // A group's default currency must already exist in the local ledger.
       floatingActionButton: FloatingActionButton.extended(
         heroTag: null,
         onPressed:
-            !ref.watch(requiresAppUpdateProvider) &&
-                (ref.watch(referenceDataProvider).value ?? false)
+            !ref.watch(requiresAppUpdateProvider) && currencies.isNotEmpty
             ? () => showCreateGroupSheet(context)
             : null,
         icon: const Icon(Icons.group_add_outlined),

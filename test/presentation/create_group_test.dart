@@ -1,7 +1,15 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opensplit/application/local_providers.dart';
+import 'package:opensplit/application/sync_providers.dart';
 import 'package:opensplit/data/local/database.dart';
+import 'package:opensplit/data/sync/api_client.dart';
+import 'package:opensplit/data/sync/sync_engine.dart';
 import 'package:opensplit/presentation/app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,6 +58,105 @@ void main() {
     await seedReferenceData(db);
   });
   tearDown(() => db.close());
+
+  testWidgets('new group becomes available when currency sync recovers', (
+    tester,
+  ) async {
+    await db.delete(db.currencies).go();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final client = buildApiClient(baseUrl: 'https://example.test');
+    addTearDown(client.dio.close);
+
+    var referenceAvailable = false;
+    var failedReferenceRequests = 0;
+    client.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          if (request.path == '/reference' && !referenceAvailable) {
+            failedReferenceRequests++;
+            handler.reject(
+              DioException.connectionError(
+                requestOptions: request,
+                reason: 'Temporary currency download failure',
+              ),
+            );
+            return;
+          }
+          final data = switch (request.path) {
+            '/reference' => {
+              'currencies': [
+                {
+                  'code': 'INR',
+                  'exponent': 2,
+                  'name': 'Indian Rupee',
+                  'symbol': '₹',
+                },
+              ],
+              'categories': [],
+            },
+            '/fx' => {'rates': [], 'hasMore': false},
+            '/profiles' => {'profiles': [], 'seq': 0, 'hasMore': false},
+            '/sync' => {
+              'groupIds': [],
+              'seen': [],
+              'pages': [],
+              'refusals': [],
+            },
+            _ => throw StateError('Unexpected request ${request.path}'),
+          };
+          handler.resolve(
+            Response(requestOptions: request, data: data, statusCode: 200),
+          );
+        },
+      ),
+    );
+
+    await tester.pumpWidget(
+      signedInApp(
+        db: db,
+        prefs: prefs,
+        overrides: [
+          syncEngineProvider.overrideWith((ref) {
+            final engine = SyncEngine(
+              db: db,
+              client: client,
+              outbox: ref.watch(outboxQueueProvider),
+              accountId: testAccountId,
+            );
+            ref.onDispose(engine.dispose);
+            return engine;
+          }),
+        ],
+        child: const OpenSplitApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = find.widgetWithText(FloatingActionButton, 'New group');
+    final container = ProviderScope.containerOf(tester.element(button));
+    expect(failedReferenceRequests, 1);
+    expect(container.read(syncControllerProvider).retryAt, isNotNull);
+    expect(tester.widget<FloatingActionButton>(button).onPressed, isNull);
+
+    referenceAvailable = true;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(container.read(syncControllerProvider).lastReport?.isClean, isTrue);
+    expect(tester.widget<FloatingActionButton>(button).onPressed, isNotNull);
+
+    // A later currency refresh failure still allows use of the saved data.
+    referenceAvailable = false;
+    unawaited(container.read(syncControllerProvider.notifier).syncAll());
+    await tester.pumpAndSettle();
+    expect(failedReferenceRequests, 2);
+    expect(container.read(syncControllerProvider).lastReport?.isClean, isTrue);
+    expect(tester.widget<FloatingActionButton>(button).onPressed, isNotNull);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Group name'), findsOneWidget);
+
+    await _unmount(tester);
+  });
 
   testWidgets('new group stays usable with large text and the keyboard', (
     tester,

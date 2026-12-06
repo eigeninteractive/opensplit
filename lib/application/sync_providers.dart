@@ -34,17 +34,6 @@ SyncEngine? syncEngine(Ref ref) {
   return engine;
 }
 
-/// Whether this device knows any currencies, fetching them if not.
-@Riverpod(keepAlive: true)
-Future<bool> referenceData(Ref ref) async {
-  final engine = ref.watch(syncEngineProvider);
-  if (engine == null) return true;
-  final shared = engine.shared;
-  if (await shared.hasReferenceData()) return true;
-  await shared.pullReferenceData();
-  return shared.hasReferenceData();
-}
-
 @Riverpod(keepAlive: true)
 NetworkSignal networkSignal(Ref ref) => const NetworkSignal();
 
