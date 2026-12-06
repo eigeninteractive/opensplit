@@ -4,6 +4,10 @@ What changed in each version of the app, newest first. The format is
 [Semantic Versioning](https://semver.org/), and the file is kept by
 [cider](https://pub.dev/packages/cider): see "Versions" in docs/runbook.md.
 
+## [4.4.1] - 2026-12-06
+### Fixed
+- If the first currency download fails, OpenSplit retries and enables New group as soon as currencies are available.
+
 ## [4.4.0] - 2026-11-27
 ### Added
 - Find voluntary project funding in Settings on the web and in the F-Droid build.
@@ -210,6 +214,7 @@ What changed in each version of the app, newest first. The format is
 ### Added
 - The first build, to Play internal testing.
 
+[4.4.1]: https://github.com/eigeninteractive/opensplit/compare/v4.4.0...v4.4.1
 [4.4.0]: https://github.com/eigeninteractive/opensplit/compare/v4.3.3...v4.4.0
 [4.3.3]: https://github.com/eigeninteractive/opensplit/compare/v4.3.2...v4.3.3
 [4.3.2]: https://github.com/eigeninteractive/opensplit/compare/v4.3.1...v4.3.2

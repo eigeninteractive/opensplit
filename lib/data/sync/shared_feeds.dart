@@ -1,5 +1,6 @@
 import 'dart:developer' as developer;
 
+import 'package:dio/dio.dart' show DioException;
 import 'package:drift/drift.dart';
 import 'package:opensplit_api/opensplit_api.dart' as api;
 
@@ -12,8 +13,8 @@ import 'wire.dart';
 /// The feeds that are not about one group: reference data, exchange rates and
 /// profiles.
 ///
-/// Reference data and rates are display aids, so their failures are logged
-/// and never fail a sync that carries money.
+/// A new ledger must sync its currencies before it can store groups.
+/// A reference refresh is best effort once currencies are saved.
 class SharedFeeds {
   SharedFeeds({
     required this.db,
@@ -51,8 +52,9 @@ class SharedFeeds {
   /// entries that used it. Asked for with the last copy's tag, so an
   /// unchanged list is a 304 with no body.
   Future<void> pullReferenceData() async {
+    final hasCachedCurrencies = await hasReferenceData();
     try {
-      final held = await hasReferenceData()
+      final held = hasCachedCurrencies
           ? await _readCursor(_referenceTag)
           : null;
       final response = await client
@@ -63,8 +65,15 @@ class SharedFeeds {
                 status != null && (status ~/ 100 == 2 || status == 304),
           )
           .timeout(requestTimeout);
+      if (response.statusCode == 304 && hasCachedCurrencies) return;
       final reference = response.data;
-      if (response.statusCode == 304 || reference == null) return;
+      if (reference == null ||
+          (!hasCachedCurrencies && reference.currencies.isEmpty)) {
+        throw const ApiFailure(
+          'The server did not provide currency data.',
+          retry: api.Retry.transient,
+        );
+      }
 
       await db.batch((batch) {
         for (final currency in reference.currencies) {
@@ -80,6 +89,12 @@ class SharedFeeds {
         await _writeCursor(_referenceTag, tag);
       }
     } catch (error, stackTrace) {
+      if (!hasCachedCurrencies) {
+        if (error is DioException) {
+          Error.throwWithStackTrace(ApiFailure.from(error), stackTrace);
+        }
+        rethrow;
+      }
       _log('Reference data was not refreshed', error, stackTrace);
     }
   }
