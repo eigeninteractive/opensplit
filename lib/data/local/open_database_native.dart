@@ -9,3 +9,6 @@ QueryExecutor openPlatformDatabase(String name) => driftDatabase(
     driftWorker: Uri.parse('drift_worker.js'),
   ),
 );
+
+/// The local database backend used by the native app.
+String storageDetails(Object error) => 'Native SQLite';

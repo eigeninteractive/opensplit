@@ -162,9 +162,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accountState = ref.watch(accountProvider);
-    final profileState = ref.watch(myProfileProvider);
-    final account = accountState.value;
+    final account = ref.watch(sessionControllerProvider);
+    final profileState = ref.watch(myProfileProvider).unwrapPrevious();
     final profile = profileState.value;
 
     return DestinationScaffold(
@@ -172,7 +171,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       slivers: [
         // Not read yet is not the same as not set: drawn as "Add the name
         // your groups see" for a frame, a saved name arrives as a correction.
-        if (!accountState.hasValue || !profileState.hasValue)
+        if (profileState.hasError && !profileState.hasValue)
+          SliverToBoxAdapter(
+            child: SavedDataError(
+              onRetry: () => ref.invalidate(myProfileProvider),
+            ),
+          )
+        else if (!profileState.hasValue)
           const SliverFillRemaining(
             hasScrollBody: false,
             child: SavedDataLoading(label: 'Loading your account'),

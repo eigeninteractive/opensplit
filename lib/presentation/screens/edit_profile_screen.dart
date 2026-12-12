@@ -41,7 +41,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     // Opened straight from a link, the profile may still be on its way.
     ref.listenManual(
       myProfileProvider,
-      (_, next) => _fill(next.value),
+      (_, next) => _fill(next.unwrapPrevious().value),
       fireImmediately: true,
     );
   }
@@ -119,7 +119,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final ready = _original != null;
     // Still reading the device, as against waiting for a profile this device
     // has never received: only the second is worth a spinner.
-    final readingSaved = !ref.watch(myProfileProvider).hasValue;
+    final profile = ref.watch(myProfileProvider).unwrapPrevious();
 
     return ListenableBuilder(
       listenable: Listenable.merge([_name, _upi]),
@@ -148,7 +148,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           ),
           body: PageBody(
             child: !ready
-                ? readingSaved
+                ? profile.hasError
+                      ? SavedDataError(
+                          onRetry: () => ref.invalidate(myProfileProvider),
+                        )
+                      : !profile.hasValue
                       ? const SavedDataLoading(label: 'Loading your profile')
                       : const Center(
                           child: CircularProgressIndicator(

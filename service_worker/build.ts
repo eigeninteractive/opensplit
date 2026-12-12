@@ -13,7 +13,7 @@ import { build } from "esbuild";
 import { getManifest } from "workbox-build";
 
 /** The files a release cannot start without; a bundle missing one is not offline-capable. */
-const REQUIRED = ["index.html", "flutter_bootstrap.js", "main.dart.js", "sqlite3.wasm", "drift_worker.js"];
+const REQUIRED = ["/app/", "/app/flutter_bootstrap.js", "/app/main.dart.js", "/app/sqlite3.wasm", "/app/drift_worker.js"];
 
 /** Workbox's default is 2 MB and skips anything larger with only a warning; Flutter's renderers are several times that. */
 const MAXIMUM_FILE_SIZE = 16 * 1024 * 1024;
@@ -55,12 +55,23 @@ export async function buildServiceWorker(root: string, firebase: FirebaseConfig 
     maximumFileSizeToCacheInBytes: MAXIMUM_FILE_SIZE,
     // Absolute, because the client and the root icons sit at different depths
     // under the worker's /app/ location.
-    manifestTransforms: [(entries) => ({ manifest: entries.map((entry) => ({ ...entry, url: `/${entry.url}` })), warnings: [] })],
+    manifestTransforms: [
+      (entries) => ({
+        manifest: entries.map((entry) => {
+          // Cloudflare redirects index.html. WebKit can reject a cached redirect on navigation.
+          if (entry.url === "app/index.html") return { ...entry, url: "/app/" };
+          // The worker bytes are unchanged, but existing caches have the old isolation headers.
+          if (entry.url === "app/drift_worker.js") return { ...entry, url: "/app/drift_worker.js", revision: `require-corp-${entry.revision}` };
+          return { ...entry, url: `/${entry.url}` };
+        }),
+        warnings: [],
+      }),
+    ],
   });
   if (warnings.length > 0) throw new Error(`Precache manifest: ${warnings.join("; ")}`);
 
   const urls = new Set(manifestEntries?.map((entry) => (typeof entry === "string" ? entry : entry.url)));
-  const missing = REQUIRED.filter((file) => !urls.has(`/app/${file}`));
+  const missing = REQUIRED.filter((url) => !urls.has(url));
   if (missing.length > 0) throw new Error(`Incomplete Flutter bundle: missing ${missing.join(", ")}`);
 
   await build({

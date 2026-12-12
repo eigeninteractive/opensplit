@@ -38,10 +38,11 @@ const worker = () => readFileSync(join(root, "app/sw.js"), "utf8");
 test("the precache is the whole client and its icons, and nothing of the static site", async () => {
   await buildServiceWorker(root, FIREBASE);
 
-  for (const url of ["/app/index.html", "/app/main.dart.js", "/app/main.dart.wasm", "/app/sqlite3.wasm", "/app/drift_worker.js", "/app/canvaskit/canvaskit.wasm", "/icons/Icon-192.png", "/favicon.svg"]) {
+  for (const url of ["/app/", "/app/main.dart.js", "/app/main.dart.wasm", "/app/sqlite3.wasm", "/app/drift_worker.js", "/app/canvaskit/canvaskit.wasm", "/icons/Icon-192.png", "/favicon.svg"]) {
     assert.ok(worker().includes(`"${url}"`), url);
   }
-  for (const url of ['"/index.html"', "/terms/", ".symbols", "flutter_service_worker.js"]) {
+  assert.match(worker(), /require-corp-[a-f0-9]+/);
+  for (const url of ['"/app/index.html"', '"/index.html"', "/terms/", ".symbols", "flutter_service_worker.js"]) {
     assert.ok(!worker().includes(url), url);
   }
 });
@@ -65,8 +66,13 @@ test("push is configured only when every identifier is", async () => {
   assert.ok(worker().includes("test-api-key"));
 });
 
+test("the canonical app URL requires a real index document", async () => {
+  rmSync(join(root, "app/index.html"));
+  await assert.rejects(buildServiceWorker(root, FIREBASE), /missing .*app/);
+});
+
 test("a client missing a file it cannot start without is not packaged as offline capable", async () => {
   rmSync(join(root, "app/sqlite3.wasm"));
 
-  await assert.rejects(buildServiceWorker(root, FIREBASE), /missing sqlite3\.wasm/);
+  await assert.rejects(buildServiceWorker(root, FIREBASE), /missing .*sqlite3\.wasm/);
 });

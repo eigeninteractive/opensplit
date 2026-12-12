@@ -20,6 +20,7 @@ PushService pushService(Ref ref) {
   final service = PushService(
     isEnabled: () =>
         ref.read(signedInProvider) &&
+        ref.read(ledgerProvider).asData?.value != null &&
         ref.read(notificationPreferenceProvider) == true,
     onTokenChanged: (token) =>
         ref.read(notificationPreferenceProvider.notifier).register(token),
@@ -38,7 +39,9 @@ PushService pushService(Ref ref) {
     ),
     onOpenGroup: (groupId) {
       // The background isolate writes through another Drift connection.
-      unawaited(ref.read(appDatabaseProvider).noticeWritesElsewhere());
+      if (ref.read(ledgerProvider).asData?.value case final db?) {
+        unawaited(db.noticeWritesElsewhere());
+      }
       ref.read(routerProvider).go(groupNotificationRoute(groupId));
       unawaited(ref.read(syncControllerProvider.notifier).syncGroup(groupId));
     },
@@ -54,6 +57,7 @@ Future<void> pushRegistration(Ref ref) async {
   final account = ref.watch(sessionControllerProvider);
   final tokens = ref.watch(deviceTokensProvider);
   if (wanted != true || account == null || tokens == null) return;
+  if (ref.watch(ledgerProvider).asData?.value == null) return;
 
   try {
     final push = ref.read(pushServiceProvider);

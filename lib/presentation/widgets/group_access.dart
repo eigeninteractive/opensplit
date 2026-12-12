@@ -21,6 +21,17 @@ class GroupAccess extends ConsumerWidget {
     final group = ref.watch(groupProvider(groupId));
     final members = ref.watch(membersProvider(groupId));
     final account = ref.watch(currentAccountIdProvider);
+    if (group.hasError || members.hasError) {
+      return Scaffold(
+        appBar: AppBar(leading: const BackButton()),
+        body: SavedDataError(
+          onRetry: () {
+            ref.invalidate(groupProvider(groupId));
+            ref.invalidate(membersProvider(groupId));
+          },
+        ),
+      );
+    }
     if (!group.hasValue || !members.hasValue) {
       return Scaffold(
         appBar: AppBar(leading: const BackButton()),

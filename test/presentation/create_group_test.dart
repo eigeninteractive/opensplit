@@ -133,10 +133,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     final button = find.widgetWithText(FloatingActionButton, 'New group');
-    final container = ProviderScope.containerOf(tester.element(button));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(OpenSplitApp)),
+    );
     expect(failedReferenceRequests, 1);
     expect(container.read(syncControllerProvider).retryAt, isNotNull);
-    expect(tester.widget<FloatingActionButton>(button).onPressed, isNull);
+    expect(button, findsNothing);
+    expect(find.text('Currencies needed to create a group'), findsOneWidget);
 
     referenceAvailable = true;
     await tester.pump(const Duration(seconds: 5));

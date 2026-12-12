@@ -83,10 +83,15 @@ Future<void> _mount(
         groupProvider(_group.id).overrideWith((ref) => Stream.value(_group)),
         groupLedgerProvider(_group.id).overrideWith((ref) => _ledger),
         groupSyncProvider(_group.id).overrideWith((ref) async {}),
-        currenciesProvider.overrideWith((ref) => Stream.value({})),
+        ledgerProvider.overrideWith((_) => null),
+        currenciesProvider.overrideWith(
+          (ref) => Stream.value(const {
+            'INR': Currency(code: 'INR', exponent: 2, name: 'Rupee'),
+          }),
+        ),
         failedWritesProvider.overrideWith((ref) => Stream.value([])),
         pendingConflictsProvider.overrideWith((ref) => Stream.value([])),
-        accountProvider.overrideWith((ref) => Stream.value(null)),
+        sessionControllerProvider.overrideWithBuild((_, _) => null),
       ],
       child: MaterialApp(home: screen),
     ),

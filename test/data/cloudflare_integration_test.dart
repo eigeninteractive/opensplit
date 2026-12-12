@@ -1215,7 +1215,7 @@ void _serving() {
     expect(response.headers.value('cross-origin-opener-policy'), 'same-origin');
     expect(
       response.headers.value('cross-origin-embedder-policy'),
-      'credentialless',
+      'require-corp',
     );
     // The app's buttons must not be pressable from inside another site.
     expect(
@@ -1223,6 +1223,20 @@ void _serving() {
       "frame-ancestors 'none'",
     );
     expect(response.headers.value('x-frame-options'), 'DENY');
+  });
+
+  test('the shell and database worker both opt into isolation', () async {
+    if (!backendUp) return;
+    for (final path in ['/app/', '/app/drift_worker.js']) {
+      final response = await get(path);
+      await response.drain<void>();
+      expect(response.statusCode, 200, reason: path);
+      expect(
+        response.headers.value('cross-origin-embedder-policy'),
+        'require-corp',
+        reason: path,
+      );
+    }
   });
 
   test('the static root is not isolated, and says so by omission', () async {

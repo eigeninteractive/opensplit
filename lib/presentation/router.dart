@@ -7,6 +7,7 @@ import 'detail_transition.dart';
 import 'navigation.dart';
 import 'widgets/brand_mark.dart';
 import 'widgets/group_access.dart';
+import 'widgets/ledger_gate.dart';
 import 'widgets/update_required_notice.dart';
 import 'screens/about_screen.dart';
 import 'screens/account_screen.dart';
@@ -92,9 +93,13 @@ GoRouter buildRouter({
     // No transition, in both directions.
     GoRoute(
       path: '/welcome',
-      pageBuilder: (context, state) => const NoTransitionPage(
+      pageBuilder: (context, state) => NoTransitionPage(
         child: _ReadingOrderScreen(
-          child: RequireCurrentApp(child: WelcomeScreen()),
+          child: RequireCurrentApp(
+            child: WelcomeScreen(
+              signInFailed: state.uri.queryParameters.containsKey('error'),
+            ),
+          ),
         ),
       ),
     ),
@@ -124,11 +129,13 @@ GoRouter buildRouter({
       path: '/account/edit',
       builder: (context, state) => _ReadingOrderScreen(
         child: RequireCurrentApp(
-          child: EditProfileScreen(
-            focus:
-                ProfileField.values
-                    .asNameMap()[state.uri.queryParameters['field']] ??
-                ProfileField.name,
+          child: LedgerGate(
+            child: EditProfileScreen(
+              focus:
+                  ProfileField.values
+                      .asNameMap()[state.uri.queryParameters['field']] ??
+                  ProfileField.name,
+            ),
           ),
         ),
       ),
@@ -136,13 +143,15 @@ GoRouter buildRouter({
     GoRoute(
       path: '/account/save',
       builder: (context, state) => const _ReadingOrderScreen(
-        child: RequireCurrentApp(child: SaveAccountScreen()),
+        child: LedgerGate(child: RequireCurrentApp(child: SaveAccountScreen())),
       ),
     ),
     GoRoute(
       path: '/account/picture',
       builder: (context, state) => const _ReadingOrderScreen(
-        child: RequireCurrentApp(child: AvatarPickerScreen.profile()),
+        child: LedgerGate(
+          child: RequireCurrentApp(child: AvatarPickerScreen.profile()),
+        ),
       ),
     ),
     GoRoute(
@@ -270,8 +279,9 @@ GoRouter buildRouter({
           routes: [
             GoRoute(
               path: '/',
-              builder: (context, state) =>
-                  const _ReadingOrderScreen(child: GroupListScreen()),
+              builder: (context, state) => const _ReadingOrderScreen(
+                child: LedgerGate(child: GroupListScreen()),
+              ),
             ),
           ],
         ),
@@ -280,8 +290,9 @@ GoRouter buildRouter({
           routes: [
             GoRoute(
               path: '/account',
-              builder: (context, state) =>
-                  const _ReadingOrderScreen(child: AccountScreen()),
+              builder: (context, state) => const _ReadingOrderScreen(
+                child: LedgerGate(child: AccountScreen()),
+              ),
             ),
           ],
         ),
@@ -581,6 +592,8 @@ class _GroupScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _ReadingOrderScreen(
-    child: GroupAccess(groupId: groupId, child: child),
+    child: LedgerGate(
+      child: GroupAccess(groupId: groupId, child: child),
+    ),
   );
 }

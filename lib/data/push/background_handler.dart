@@ -70,7 +70,7 @@ Future<void> handleBackgroundEntryMessage(RemoteMessage message) async {
     // A second connection to the same file — the same file, because the ledger
     // is named after the account and this isolate resolved the same account
     // from the same stored session.
-    db = AppDatabase.forAccount(profileId, resumeSession: false);
+    db = await AppDatabase.forAccount(profileId, resumeSession: false);
     final syncing = await readSyncSession(db);
     if (!syncing.enabled) return;
 

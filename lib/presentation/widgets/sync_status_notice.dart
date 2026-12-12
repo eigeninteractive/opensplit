@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,20 +9,59 @@ import '../../application/backend_providers.dart';
 import '../launch_hold.dart';
 import 'inline_notice.dart';
 
-/// Stands in, invisibly, for saved content the local database has not
-/// returned yet.
-///
-/// At launch the splash covers it (see [LaunchHold]); after launch a local
-/// read finishes before a spinner would be worth drawing.
-class SavedDataLoading extends StatelessWidget {
+/// Avoids flashing a spinner during quick reads while keeping slower ones visible.
+class SavedDataLoading extends StatefulWidget {
   const SavedDataLoading({super.key, required this.label});
 
-  /// The saved content being opened, for screen readers.
   final String label;
 
   @override
-  Widget build(BuildContext context) => LaunchPlaceholder(
-    child: Semantics(label: label, child: const SizedBox.expand()),
+  State<SavedDataLoading> createState() => _SavedDataLoadingState();
+}
+
+class _SavedDataLoadingState extends State<SavedDataLoading> {
+  bool _visible = false;
+  late final Timer _delay;
+
+  @override
+  void initState() {
+    super.initState();
+    _delay = Timer(const Duration(milliseconds: 350), () {
+      setState(() => _visible = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _delay.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _visible
+      ? Center(child: CircularProgressIndicator(semanticsLabel: widget.label))
+      : LaunchPlaceholder(child: Semantics(label: widget.label));
+}
+
+/// A local read failed. Retrying the query leaves queued changes intact.
+class SavedDataError extends StatelessWidget {
+  const SavedDataError({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: InlineNotice(
+        icon: Icons.storage_outlined,
+        title: 'Could not read saved data',
+        message: 'Try reading the data on this device again.',
+        actions: [
+          TextButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
+      ),
+    ),
   );
 }
 
@@ -84,6 +125,30 @@ class InitialSyncProgress extends ConsumerWidget
     return SizedBox.fromSize(
       size: preferredSize,
       child: checking ? LinearProgressIndicator(semanticsLabel: label) : null,
+    );
+  }
+}
+
+/// Explains why a new device cannot create a group yet.
+class CurrencyNotice extends ConsumerWidget {
+  const CurrencyNotice({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(syncControllerProvider);
+    if (!status.enabled) {
+      return const Text('Connect to OpenSplit to download currencies.');
+    }
+    if (status.isSyncing) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Text('Getting currencies for new groups…'),
+      );
+    }
+    return _SyncProblem(
+      title: 'Currencies needed to create a group',
+      message: 'Connect to the internet to download currencies.',
+      onRetry: () => ref.read(syncControllerProvider.notifier).syncAll(),
     );
   }
 }

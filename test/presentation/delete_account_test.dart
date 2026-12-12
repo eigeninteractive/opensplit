@@ -80,7 +80,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        appDatabaseProvider.overrideWithValue(db),
+        ledgerProvider.overrideWith((ref) => db),
         currentAccountIdProvider.overrideWithValue(testAccountId),
         authServiceProvider.overrideWithValue(auth),
         apiClientProvider.overrideWithValue(null),

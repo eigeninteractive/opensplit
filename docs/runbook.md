@@ -171,6 +171,31 @@ flutter test --platform chrome --wasm --cross-origin-isolation test/browser
 The first command exercises JavaScript number limits and the sync UI. The
 second suite exercises local SQLite in OPFS and browser synchronization.
 
+### Test the installed web app
+
+Build the release bundle with `dart run tool/build_web.dart` and serve it
+with the local test Worker on port 8787. Run these commands in a second
+terminal from the project root.
+
+```sh
+pnpm --dir server exec playwright install --only-shell chromium webkit
+node --test server/scripts/browser-smoke.ts
+```
+
+These checks use disposable local guest accounts in fresh persistent profiles.
+They create a group and profile, then reopen both offline through the installed
+service worker. WebKit also exercises the dedicated worker path and retries
+after blocked bootstrap and database scripts.
+
+Before a browser storage release, also try an upgrade from the previous
+bundle at the same test origin. Keep the original browser profile and use
+the Restart prompt. Verify saved groups, Account and an offline edit after
+reload. On an iPhone, check Safari and Chrome with email and Google sign-in,
+an invite link, and a private window. When storage is denied, Retry should
+remain available. Record the iOS version and the storage Details if needed.
+Keep the production origin and its data separate from the test environment.
+Never clear site data to troubleshoot a device with unsynced edits.
+
 ### Test the exchange-rate schedule
 
 From `server/`, run `pnpm dev --test-scheduled`, then trigger the exchange-rate

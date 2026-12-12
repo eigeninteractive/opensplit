@@ -16,13 +16,11 @@ class SaveAccountScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final account = ref.watch(accountProvider).value;
+    final account = ref.watch(sessionControllerProvider);
     final saved = account != null && !account.isAnonymous;
 
     // Saved while this screen was open: its job is done.
-    ref.listen(accountProvider, (previous, next) {
-      final was = previous?.value;
-      final now = next.value;
+    ref.listen(sessionControllerProvider, (was, now) {
       if (was != null && was.isAnonymous && now != null && !now.isAnonymous) {
         goBack(context, '/account');
       }
@@ -71,7 +69,7 @@ class _Saved extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final email = ref.watch(accountProvider).value?.email;
+    final email = ref.watch(sessionControllerProvider)?.email;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

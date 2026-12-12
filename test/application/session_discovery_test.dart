@@ -54,7 +54,7 @@ void main() {
           ref.onDispose(engine.dispose);
           return engine;
         }),
-        appDatabaseProvider.overrideWith((ref) {
+        ledgerProvider.overrideWith((ref) {
           expect(ref.watch(currentAccountIdProvider), account.id);
           return db;
         }),

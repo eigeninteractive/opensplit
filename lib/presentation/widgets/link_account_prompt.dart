@@ -25,7 +25,7 @@ class LinkAccountPrompt extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final account = ref.watch(accountProvider).value;
+    final account = ref.watch(sessionControllerProvider);
     if (account == null || !account.isAnonymous) return const SizedBox.shrink();
 
     if (_isReminder) {

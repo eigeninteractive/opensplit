@@ -8,7 +8,10 @@ import '../widgets/status_bar_surface.dart';
 
 /// Where somebody with no session lands.
 class WelcomeScreen extends ConsumerWidget {
-  const WelcomeScreen({super.key});
+  const WelcomeScreen({super.key, this.signInFailed = false});
+
+  /// The provider returned an error instead of completing sign-in.
+  final bool signInFailed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,6 +37,13 @@ class WelcomeScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 40),
 
+                      if (signInFailed) ...[
+                        const Text(
+                          'Google sign-in did not finish. Try again in this window or use an email code.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       const IdentityChoices(),
                     ],
                   ),

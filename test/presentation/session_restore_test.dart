@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:opensplit/application/app_startup.dart';
 import 'package:opensplit/application/backend_providers.dart';
 import 'package:opensplit/application/local_providers.dart';
+import 'package:opensplit/application/preferences_providers.dart';
+import 'package:opensplit/application/router_provider.dart';
 import 'package:opensplit/application/session_providers.dart';
 import 'package:opensplit/data/auth/session_store.dart';
 import 'package:opensplit/data/local/database.dart';
@@ -58,7 +60,7 @@ void main() {
           appStartupProvider.overrideWith((_) => startup.future),
           authServiceProvider.overrideWithValue(_SignedIn()),
           apiClientProvider.overrideWithValue(null),
-          appDatabaseProvider.overrideWithValue(db),
+          ledgerProvider.overrideWith((ref) => db),
         ],
         child: const OpenSplitApp(),
       ),
@@ -82,7 +84,49 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(visible, ['saved groups']);
+    await tester.tap(find.byTooltip('Account').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Profile'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('storage failure can be retried without leaving the account', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(() => tester.runAsync(db.close));
+    await seedReferenceData(db);
+    var attempts = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          authServiceProvider.overrideWithValue(_SignedIn()),
+          apiClientProvider.overrideWithValue(null),
+          ledgerProvider.overrideWith((_) async {
+            if (++attempts == 1) throw UnsupportedError('private details');
+            return db;
+          }),
+        ],
+        child: const OpenSplitApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Could not open saved data'), findsOneWidget);
+    expect(find.textContaining('private details'), findsNothing);
+    expect(find.text('New group'), findsNothing);
+    expect(find.text('No groups yet'), findsNothing);
+    expect(attempts, 1);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(find.text('New group'), findsOneWidget);
+    expect(find.text('Continue as guest'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
@@ -117,6 +161,17 @@ void main() {
     startup.complete((preferences: preferences, sessions: sessions));
     await tester.pumpAndSettle();
     expect(welcomeWasFirst, isTrue);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(OpenSplitApp)),
+    );
+    container.read(routerProvider).go('/welcome?error=state_mismatch');
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Google sign-in did not finish'),
+      findsOneWidget,
+    );
+    expect(find.text('Continue as guest'), findsOneWidget);
   });
 
   test(
@@ -186,7 +241,7 @@ class _SignedIn implements AuthService {
   Account? get currentUser => _account;
 
   @override
-  Stream<Account?> authStateChanges() => Stream.value(_account);
+  Stream<Account?> authStateChanges() => const Stream.empty();
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

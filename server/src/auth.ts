@@ -33,6 +33,8 @@ export function build(env: Env) {
     baseURL: env.APP_ORIGIN,
     basePath: authBasePath,
     trustedOrigins: [env.APP_ORIGIN],
+    // Missing or expired OAuth state can leave no callback URL to return to.
+    onAPIError: { errorURL: new URL("/app/welcome", env.APP_ORIGIN).href },
 
     // No passwords: Google, an emailed code, or a guest.
     emailAndPassword: { enabled: false },

@@ -36,6 +36,19 @@ CI checks that the files match the locked version. See the
 app. When OPFS is unavailable, the app shows a storage error. An IndexedDB
 fallback would create a separate ledger.
 
+The account-scoped `ledgerProvider` waits for the worker connection and an
+initial SQL query before exposing repositories, sync or ledger screens.
+Session state is available independently, so a cached identity still works
+when session revalidation cannot reach the server. Settings stays accessible.
+Retry opens the same database again and preserves the outbox.
+
+The shell and Drift worker both need `COEP: require-corp` for WebKit's
+dedicated-worker path. Workbox caches the canonical `/app/` document because
+the asset router redirects `/app/index.html` and WebKit can reject that
+cached response on navigation. If response headers change without the script
+bytes changing, update the affected precache revisions as well. Check the
+[installed bundle](runbook.md#test-the-installed-web-app) before release.
+
 ## Schema changes
 
 `AppDatabase.schemaVersion` describes the structure inside the database. It does

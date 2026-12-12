@@ -44,6 +44,9 @@ Stream<Profile?> profile(Ref ref, String? profileId) => profileId == null
 Stream<Profile?> myProfile(Ref ref) {
   final accountId = ref.watch(currentAccountIdProvider);
   if (accountId == null) return Stream.value(null);
+  if (ref.watch(ledgerProvider).asData?.value == null) {
+    return const Stream.empty();
+  }
   return ref.watch(profileRepositoryProvider).watch(accountId);
 }
 
