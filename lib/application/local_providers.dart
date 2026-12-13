@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../data/fx/drift_fx_repository.dart';
 import '../data/local/database.dart';
-import '../data/local/open_database.dart';
+import '../data/local/ledger_connection.dart';
 import '../data/platform/device_time_zone.dart';
 import '../data/repositories/drift_category_repository.dart';
 import '../data/repositories/drift_currency_repository.dart';
@@ -32,65 +32,27 @@ Future<String?> deviceZone(Ref ref) => deviceTimeZone();
 /// Opens one ledger per signed-in account. A failed open needs a new
 /// connection, so only an explicit retry starts another attempt.
 @Riverpod(keepAlive: true, retry: _noRetry)
-Future<AppDatabase?> ledger(Ref ref) async {
+FutureOr<AppDatabase?> ledger(Ref ref) {
   final accountId = ref.watch(currentAccountIdProvider);
   if (accountId == null) return null;
 
-  final timer = Stopwatch()..start();
-  AppDatabase? database;
-  var abandoned = false;
-  void close() {
-    abandoned = true;
-    final db = database;
-    database = null;
-    if (db != null) unawaited(db.close());
-  }
-
-  ref.onDispose(close);
-  Future<AppDatabase?> open() async {
-    final db = await AppDatabase.forAccount(accountId);
-    database = db;
-    if (abandoned) {
-      close();
-      return null;
-    }
-    // Include schema creation and beforeOpen in the readiness check.
-    await db.customSelect('SELECT 1').getSingle();
-    return db;
-  }
-
-  try {
-    return await open().timeout(const Duration(seconds: 15));
-  } catch (error, stack) {
-    final stage = database == null ? 'Connection' : 'First query';
-    close();
-    Error.throwWithStackTrace(
-      LedgerOpenFailure(
-        timedOut: error is TimeoutException,
-        details:
-            '$stage after ${timer.elapsedMilliseconds} ms\n'
-            '${storageDetails(error)}',
-      ),
-      stack,
-    );
-  }
-}
-
-/// A failed attempt with diagnostics that exclude identities and ledger data.
-class LedgerOpenFailure implements Exception {
-  const LedgerOpenFailure({required this.timedOut, required this.details});
-
-  final bool timedOut;
-  final String details;
+  final connection = LedgerConnection(AppDatabase.forAccount(accountId));
+  ref.onDispose(connection.close);
+  return connection.ready;
 }
 
 Duration? _noRetry(int count, Object error) => null;
 
-/// Only expose the current account's successfully opened database.
+/// Background work must wait for this account, even during a refresh.
+@Riverpod(keepAlive: true)
+AppDatabase? readyLedger(Ref ref) =>
+    ref.watch(ledgerProvider).unwrapPrevious().asData?.value;
+
+/// Repositories are only available after the ledger opens.
 @Riverpod(keepAlive: true)
 AppDatabase appDatabase(Ref ref) =>
-    ref.watch(ledgerProvider).unwrapPrevious().requireValue ??
-    (throw StateError('There is no account to open a ledger for.'));
+    ref.watch(readyLedgerProvider) ??
+    (throw StateError('The ledger is not ready.'));
 
 /// Pending writes waiting for a server.
 @Riverpod(keepAlive: true)

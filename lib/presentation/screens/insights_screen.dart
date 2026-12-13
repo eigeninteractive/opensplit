@@ -17,6 +17,7 @@ import '../widgets/avatar_view.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/export_button.dart';
+import '../widgets/group_access.dart';
 import '../widgets/page_body.dart';
 import '../widgets/segmented_list.dart';
 
@@ -56,7 +57,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         actions: [ExportButton(groupId: groupId)],
       ),
       body: PageBody(
-        child: ledger == null ? const SizedBox.shrink() : _body(ledger),
+        child: ledger == null
+            ? GroupLedgerLoading(groupId: widget.groupId)
+            : _body(ledger),
       ),
     );
   }

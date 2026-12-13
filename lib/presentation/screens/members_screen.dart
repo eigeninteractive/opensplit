@@ -14,6 +14,7 @@ import '../navigation.dart';
 import '../widgets/group_link_sheet.dart';
 import '../widgets/invite_sheet.dart';
 import '../widgets/avatar_view.dart';
+import '../widgets/group_access.dart';
 import '../widgets/page_body.dart';
 import '../widgets/segmented_list.dart';
 
@@ -41,7 +42,7 @@ class MembersScreen extends ConsumerWidget {
             ),
       body: PageBody(
         child: ledger == null
-            ? const SizedBox.shrink()
+            ? GroupLedgerLoading(groupId: groupId)
             : ListView(
                 padding: const EdgeInsets.only(bottom: 96),
                 children: [

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../application/session_providers.dart';
 import '../navigation.dart';
@@ -58,7 +59,11 @@ class _Unsaved extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        const SaveAccountForm(),
+        SaveAccountForm(
+          googleFailed:
+              GoRouterState.of(context).uri.queryParameters['googleError'] ==
+              '1',
+        ),
       ],
     );
   }

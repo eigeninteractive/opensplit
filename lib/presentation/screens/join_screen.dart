@@ -17,6 +17,7 @@ import '../widgets/identity_choices.dart';
 import '../widgets/ledger_gate.dart';
 import '../widgets/page_body.dart';
 import '../widgets/status_bar_surface.dart';
+import '../widgets/sync_status_notice.dart';
 
 /// The critical path: someone taps a link a friend sent them.
 class JoinScreen extends ConsumerStatefulWidget {
@@ -57,6 +58,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   }
 
   Future<void> _peek() async {
+    if (!mounted) return;
     final invites = ref.read(invitesProvider);
     if (invites == null) {
       setState(() {
@@ -147,10 +149,13 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         return;
       }
       final joined = await request(invites);
+      if (!mounted || ref.read(currentAccountIdProvider) != account) return;
       // Pull the group down before showing it, so it is populated on arrival
       // rather than filling in underneath them.
       await ref.read(syncControllerProvider.notifier).syncGroup(joined.groupId);
-      if (mounted) context.go('/g/${joined.groupId}');
+      if (mounted && ref.read(currentAccountIdProvider) == account) {
+        context.go('/g/${joined.groupId}');
+      }
     } on ApiFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -329,7 +334,8 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     }
 
     final account = ref.watch(sessionControllerProvider);
-    final myName = ref.watch(myProfileProvider).value?.displayName?.trim();
+    final profile = ref.watch(myProfileProvider).unwrapPrevious();
+    final myName = profile.value?.displayName?.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -349,15 +355,11 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         // for the same reason: the list below is other people's names, and the
         // server will not show it to somebody who has not said who they are.
         if (account == null)
-          IdentityChoices(
-            onSignedIn: () async {
-              // Asked again as somebody: whether they were in this group
-              // before is something only a session can say.
-              await _peek();
-              // Not joined yet, deliberately.
-              if (mounted) setState(() {});
-            },
-          )
+          IdentityChoices(onSignedIn: _peek)
+        else if (profile.hasError && !profile.hasValue)
+          SavedDataError(onRetry: () => ref.invalidate(myProfileProvider))
+        else if (ref.watch(profilePendingProvider))
+          const Text('Checking your profile…')
         else
           _ChoosePlace(
             places: _places,
@@ -540,7 +542,7 @@ class _Claim extends ConsumerWidget {
       return IdentityChoices(onSignedIn: onJoin);
     }
 
-    final me = ref.watch(myProfileProvider).value;
+    final me = ref.watch(myProfileProvider).unwrapPrevious().value;
     final myName = me?.displayName?.trim() ?? '';
     final who = myName.isEmpty ? account.email ?? 'this device' : myName;
 

@@ -36,6 +36,7 @@ for (const engine of [webkit, chromium]) {
     await page.getByRole("button", { name: "New group" }).click();
     await page.getByRole("textbox", { name: /Group name/ }).click();
     await page.keyboard.type("Sunday breakfast");
+    await page.getByRole("textbox", { name: "Your name" }).waitFor();
     await page.keyboard.press("Tab");
     await page.waitForFunction(() => document.activeElement?.tagName === "INPUT" && (document.activeElement as HTMLInputElement).value === "");
     await page.keyboard.type("Asha");

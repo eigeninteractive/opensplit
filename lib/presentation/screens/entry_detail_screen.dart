@@ -16,6 +16,7 @@ import '../widgets/avatar_view.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/entry_history.dart';
 import '../widgets/group_access.dart';
+import '../widgets/sync_status_notice.dart';
 import '../widgets/page_body.dart';
 import '../widgets/segmented_list.dart';
 
@@ -115,7 +116,17 @@ class EntryDetailScreen extends ConsumerWidget {
           ),
         ),
       ),
-      _ => const SliverToBoxAdapter(),
+      (null, _) => SliverToBoxAdapter(
+        child: GroupLedgerLoading(groupId: groupId),
+      ),
+      _ when record.hasError => SliverToBoxAdapter(
+        child: SavedDataError(
+          onRetry: () => ref.invalidate(entryRecordProvider(entryId)),
+        ),
+      ),
+      _ => const SliverToBoxAdapter(
+        child: SavedDataLoading(label: 'Opening record…'),
+      ),
     };
 
     if (_inSheet) {

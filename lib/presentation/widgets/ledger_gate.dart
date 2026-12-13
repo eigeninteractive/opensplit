@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../application/local_providers.dart';
+import '../../data/local/ledger_connection.dart';
 import 'inline_notice.dart';
 import 'page_body.dart';
 import 'sync_status_notice.dart';
@@ -54,7 +55,7 @@ class LedgerGate extends ConsumerWidget {
       return allowSignedOut ? child : const SizedBox.shrink();
     }
     final ledger = ref.watch(ledgerProvider).unwrapPrevious();
-    if (ledger.hasValue) {
+    if (ledger.asData?.value != null) {
       return KeyedSubtree(key: ValueKey(account), child: child);
     }
     if (ledger.hasError) {

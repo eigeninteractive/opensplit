@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/ledger_providers.dart';
 import '../../application/preferences_providers.dart';
 import '../../application/session_providers.dart';
+import '../../application/sync_providers.dart';
 import '../../data/local/database.dart';
 import '../../data/repositories/drift_group_repository.dart';
 import '../../domain/avatar.dart';
@@ -132,7 +133,9 @@ class _HomeAccountButton extends ConsumerWidget {
 
     final isGuest = account.isAnonymous;
     final needsRecovery = isGuest && hasGroups;
-    final profile = isGuest ? null : ref.watch(myProfileProvider).value;
+    final profile = isGuest
+        ? null
+        : ref.watch(myProfileProvider).unwrapPrevious().value;
     final scheme = Theme.of(context).colorScheme;
     return IconButton(
       tooltip: needsRecovery
@@ -372,10 +375,18 @@ class _GroupTile extends ConsumerWidget {
   }
 }
 
-class _EmptyState extends StatelessWidget {
+class _EmptyState extends ConsumerWidget {
   const _EmptyState();
 
   @override
-  Widget build(BuildContext context) =>
-      const EmptyState(icon: Icons.groups_outlined, title: 'No groups yet');
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sync = ref.watch(syncControllerProvider);
+    final title = switch (sync) {
+      _ when sync.awaitingFirstSync => 'Checking for your groups…',
+      _ when !sync.hasCompletedFullSync && sync.error != null =>
+        'No groups saved on this device',
+      _ => 'No groups yet',
+    };
+    return EmptyState(icon: Icons.groups_outlined, title: title);
+  }
 }

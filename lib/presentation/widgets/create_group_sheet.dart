@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../application/ledger_providers.dart';
 import '../../application/local_providers.dart';
+import '../../application/sync_providers.dart';
 import 'currency_picker.dart';
+import 'sync_status_notice.dart';
 
 Future<void> showCreateGroupSheet(BuildContext context) => showModalBottomSheet(
   context: context,
@@ -35,13 +37,7 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
     super.dispose();
   }
 
-  /// The account's name, or null if nobody has chosen one.
-  String? get _accountName {
-    final name = ref.watch(myProfileProvider).value?.displayName?.trim();
-    return name == null || name.isEmpty ? null : name;
-  }
-
-  Future<void> _create(String? accountName) async {
+  Future<void> _create(String? accountName, {required bool saveName}) async {
     final groupName = _name.text.trim();
     // Whichever of the two is in play: the name already on the account, or the
     // one being given for the first time in the field below.
@@ -56,7 +52,6 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
       _error = null;
     });
     try {
-      // The group first, and the account second.
       final created = await ref
           .read(groupRepositoryProvider)
           .createGroup(
@@ -65,15 +60,10 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
             creatorDisplayName: myName,
             // What makes "you" findable among the members afterwards.
             creatorProfileId: accountId,
+            saveInitialName: saveName,
           );
 
-      if (accountName == null) {
-        await ref
-            .read(myProfileControllerProvider.notifier)
-            .save(displayName: myName);
-      }
-
-      if (!mounted) return;
+      if (!mounted || ref.read(currentAccountIdProvider) != accountId) return;
       final router = GoRouter.of(context);
       Navigator.of(context).pop();
       router.push('/g/${created.group.id}');
@@ -88,9 +78,21 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
   @override
   Widget build(BuildContext context) {
     final insets = MediaQuery.viewInsetsOf(context);
-    final accountName = _accountName;
-    final needsName = accountName == null;
+    final profile = ref.watch(myProfileProvider).unwrapPrevious();
+    final waiting = ref.watch(profilePendingProvider);
+    final failed = profile.hasError && !profile.hasValue;
+    final name = profile.value?.displayName?.trim();
+    final accountName = name == null || name.isEmpty ? null : name;
+    final needsName = !waiting && !failed && accountName == null;
+    // When the first sync failed, allow an offline group without overwriting
+    // a profile this device has never seen.
+    final sync = ref.watch(syncControllerProvider);
+    final saveName =
+        needsName &&
+        (profile.value != null || !sync.enabled || sync.hasCompletedFullSync);
     final ready =
+        !waiting &&
+        !failed &&
         _name.text.trim().isNotEmpty &&
         (!needsName || _yourName.text.trim().isNotEmpty);
 
@@ -113,16 +115,23 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
               ),
               onChanged: (_) => setState(() {}),
             ),
-            if (needsName) ...[
+            if (failed)
+              SavedDataError(onRetry: () => ref.invalidate(myProfileProvider))
+            else if (waiting)
+              const Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: Text('Checking your profile…'),
+              )
+            else if (needsName) ...[
               const SizedBox(height: 16),
               TextField(
                 controller: _yourName,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Your name',
-                  // Said out loud, because it is true: this is not a field about
-                  // this group.
-                  helperText: 'Your name in all groups.',
+                  helperText: saveName
+                      ? 'Your name in all groups.'
+                      : 'Your name in this group only.',
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -149,7 +158,9 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
             ],
             const SizedBox(height: 20),
             FilledButton(
-              onPressed: _saving || !ready ? null : () => _create(accountName),
+              onPressed: _saving || !ready
+                  ? null
+                  : () => _create(accountName, saveName: saveName),
               child: const Text('Create group'),
             ),
           ],

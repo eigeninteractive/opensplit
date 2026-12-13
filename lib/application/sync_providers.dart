@@ -44,9 +44,9 @@ class SyncController extends _$SyncController {
 
   @override
   SyncStatus build() {
-    final accountId = ref.watch(currentAccountIdProvider);
     final ready =
-        accountId != null && ref.watch(ledgerProvider).asData?.value != null;
+        ref.watch(currentAccountIdProvider) != null &&
+        ref.watch(readyLedgerProvider) != null;
     final engine = ready ? ref.watch(syncEngineProvider) : null;
     _coordinator = null;
     if (ref.watch(requiresAppUpdateProvider)) {

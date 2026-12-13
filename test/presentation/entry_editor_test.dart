@@ -187,6 +187,16 @@ void main() {
   });
   tearDown(() => db.close());
 
+  testWidgets('a missing edit target explains why the editor cannot open', (
+    tester,
+  ) async {
+    await _seed(db);
+    await _pumpApp(tester, db);
+    await _go(tester, '/g/g1/e/missing/edit');
+    expect(find.text('This record isn’t on this device.'), findsOneWidget);
+    await _unmount(tester);
+  });
+
   for (final width in [360.0, 540.0]) {
     testWidgets('Android split changes preserve the total at width $width', (
       tester,

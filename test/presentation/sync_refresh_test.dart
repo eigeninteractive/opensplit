@@ -216,27 +216,29 @@ void main() {
     expect(find.byType(LaunchPlaceholder, skipOffstage: false), findsNothing);
   });
 
-  testWidgets('an empty list shows at once while the first refresh runs', (
-    tester,
-  ) async {
-    final sync = _TestSync(initial: const SyncStatus(isSyncing: true));
-    await _mount(
-      tester,
-      sync,
-      const GroupListScreen(),
-      groups: Stream.value(const []),
-    );
-    await tester.pump();
-    expect(find.text('No groups yet'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  testWidgets(
+    'an empty cache waits for confirmation before declaring no groups',
+    (tester) async {
+      final sync = _TestSync(initial: const SyncStatus(isSyncing: true));
+      await _mount(
+        tester,
+        sync,
+        const GroupListScreen(),
+        groups: Stream.value(const []),
+      );
+      await tester.pump();
+      expect(find.text('Checking for your groups…'), findsOneWidget);
+      expect(find.text('No groups yet'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
-    sync.finish();
-    await tester.pumpAndSettle();
-    expect(find.text('No groups yet'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-  });
+      sync.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('No groups yet'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    },
+  );
 
-  testWidgets('an empty list keeps its empty state through a failed refresh', (
+  testWidgets('a failed first refresh only describes the local cache', (
     tester,
   ) async {
     final sync = _TestSync(initial: const SyncStatus(isSyncing: true));
@@ -258,7 +260,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('No groups yet'), findsOneWidget);
+    expect(find.text('No groups saved on this device'), findsOneWidget);
     expect(find.text('Could not refresh'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });

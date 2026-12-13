@@ -135,12 +135,16 @@ final class DriftGroupRepository {
     return [for (final row in rows) row];
   }
 
-  /// Creates a group along with its first member — whoever made it.
+  /// Creates a group and its first member in a single transaction.
+  ///
+  /// [saveInitialName] records a first name only if the profile is still
+  /// unnamed. A failed write rolls back the group so it is safe to retry.
   Future<({Group group, Member creator})> createGroup({
     required String name,
     required String defaultCurrency,
     required String creatorDisplayName,
     String? creatorProfileId,
+    bool saveInitialName = false,
     bool isDirect = false,
   }) async {
     final trimmed = name.trim();
@@ -175,9 +179,25 @@ final class DriftGroupRepository {
       // members and entries reference it by foreign key.
       await outbox?.enqueueInTransaction(OutboxTarget.group, group.id);
       await outbox?.enqueueInTransaction(OutboxTarget.member, creator.id);
+      if (saveInitialName && creatorProfileId != null) {
+        await _saveInitialName(creatorProfileId, creator.displayName);
+      }
     });
 
     return (group: group, creator: creator);
+  }
+
+  Future<void> _saveInitialName(String id, String name) async {
+    final profile = await (_db.select(
+      _db.profiles,
+    )..where((row) => row.id.equals(id))).getSingleOrNull();
+    if (profile?.displayName?.trim().isNotEmpty ?? false) return;
+    await _db
+        .into(_db.profiles)
+        .insertOnConflictUpdate(
+          ProfilesCompanion.insert(id: id, displayName: Value(name)),
+        );
+    await outbox?.enqueueInTransaction(OutboxTarget.profile, id);
   }
 
   /// Writes a group's editable fields, how it looks included.

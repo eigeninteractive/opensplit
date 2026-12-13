@@ -107,7 +107,7 @@ class _OpenSplitAppState extends ConsumerState<OpenSplitApp>
     // One UI can change its palette while the app is in the background.
     // Re-read the plugin; brightness and the palette are separate settings.
     ref.invalidate(wallpaperSchemesProvider);
-    if (ref.read(ledgerProvider).asData?.value case final db?) {
+    if (ref.read(readyLedgerProvider) case final db?) {
       unawaited(db.noticeWritesElsewhere());
     }
     ref.read(syncControllerProvider.notifier).resumed();

@@ -2,26 +2,28 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:opensplit_api/opensplit_api.dart' show EmailFlow;
 
 import '../../application/session_providers.dart';
 import '../../data/auth/google_sign_in_gateway.dart';
 import '../../domain/auth_service.dart';
-import '../navigation.dart';
 import 'auth_method_divider.dart';
 import 'google_sign_in_button.dart';
 
 /// Attaches an email address or Google to a guest session, or signs in to the
 /// account either already belongs to.
 class SaveAccountForm extends ConsumerStatefulWidget {
-  const SaveAccountForm({super.key});
+  const SaveAccountForm({super.key, this.googleFailed = false});
+
+  final bool googleFailed;
 
   @override
   ConsumerState<SaveAccountForm> createState() => _SaveAccountFormState();
 }
 
 class _SaveAccountFormState extends ConsumerState<SaveAccountForm> {
+  static const _returnTo = '/account/save';
+
   final _email = TextEditingController();
   final _code = TextEditingController();
 
@@ -34,22 +36,28 @@ class _SaveAccountFormState extends ConsumerState<SaveAccountForm> {
   @override
   void initState() {
     super.initState();
+    if (widget.googleFailed) {
+      _error =
+          'Google sign-in did not finish. Your guest account '
+          'is still here. Try again or use email.';
+    }
     // A refusal that came back from a redirect has no caller left to catch it,
     // so it waits in a provider for whichever screen the user was returned to.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (ref.read(googleRefusalProvider.notifier).take() == null) return;
+      if (!mounted || ref.read(googleRefusalProvider.notifier).take() == null) {
+        return;
+      }
       unawaited(_run(() => _signInAfterRefusal()));
     });
   }
 
   /// Asks the question the redirect could not, then signs in if told to.
   Future<void> _signInAfterRefusal() async {
-    final returnTo = returnDestination(GoRouterState.of(context).uri);
     if (!await _confirmSignIn('that Google account')) return;
     if (!mounted) return;
     await ref
         .read(accountControllerProvider.notifier)
-        .continueWithGoogle(returnTo: returnTo, allowSignIn: true);
+        .continueWithGoogle(returnTo: _returnTo, allowSignIn: true);
   }
 
   @override
@@ -158,18 +166,16 @@ class _SaveAccountFormState extends ConsumerState<SaveAccountForm> {
 
   /// Attaches Google to this session, or signs in as it.
   Future<void> _attach() async {
-    // Read before any await: on the web this navigates the page away.
-    final returnTo = returnDestination(GoRouterState.of(context).uri);
     final controller = ref.read(accountControllerProvider.notifier);
     final GoogleAttempt attempt;
     try {
       // Linking first, and without permission to fall back.
-      attempt = await controller.continueWithGoogle(returnTo: returnTo);
+      attempt = await controller.continueWithGoogle(returnTo: _returnTo);
     } on IdentityAlreadyInUse {
       if (!await _confirmSignIn('that Google account')) return;
       if (!mounted) return;
       await controller.continueWithGoogle(
-        returnTo: returnTo,
+        returnTo: _returnTo,
         allowSignIn: true,
       );
       return;

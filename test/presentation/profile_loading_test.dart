@@ -21,7 +21,7 @@ const _saved = Profile(
   displayName: 'Ana Lima',
 );
 
-/// Quick local reads avoid flashing a spinner.
+/// Local profile reads keep the launch frame and never flash a spinner.
 void main() {
   Future<StreamController<Profile?>> mount(
     WidgetTester tester,
@@ -89,7 +89,8 @@ void main() {
     expect(find.byType(SavedDataLoading), findsOneWidget);
     expect(find.text('Add the name your groups see'), findsNothing);
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Loading your account'), findsOneWidget);
     profile.addError(StateError('read failed'));
     await tester.pump();
     await tester.pump();

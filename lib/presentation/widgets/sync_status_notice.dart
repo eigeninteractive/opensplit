@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,38 +7,21 @@ import '../../application/backend_providers.dart';
 import '../launch_hold.dart';
 import 'inline_notice.dart';
 
-/// Avoids flashing a spinner during quick reads while keeping slower ones visible.
-class SavedDataLoading extends StatefulWidget {
+/// Keep the splash during launch. On a later navigation, show what is opening.
+class SavedDataLoading extends StatelessWidget {
   const SavedDataLoading({super.key, required this.label});
 
   final String label;
 
   @override
-  State<SavedDataLoading> createState() => _SavedDataLoadingState();
-}
-
-class _SavedDataLoadingState extends State<SavedDataLoading> {
-  bool _visible = false;
-  late final Timer _delay;
-
-  @override
-  void initState() {
-    super.initState();
-    _delay = Timer(const Duration(milliseconds: 350), () {
-      setState(() => _visible = true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _delay.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => _visible
-      ? Center(child: CircularProgressIndicator(semanticsLabel: widget.label))
-      : LaunchPlaceholder(child: Semantics(label: widget.label));
+  Widget build(BuildContext context) => LaunchPlaceholder(
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+      ),
+    ),
+  );
 }
 
 /// A local read failed. Retrying the query leaves queued changes intact.

@@ -182,6 +182,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             hasScrollBody: false,
             child: SavedDataLoading(label: 'Loading your account'),
           )
+        else if (ref.watch(profilePendingProvider))
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Checking your profile…'),
+            ),
+          )
         else
           SliverList.list(
             children: [

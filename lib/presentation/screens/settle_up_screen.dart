@@ -76,9 +76,14 @@ class SettleUpScreen extends ConsumerWidget {
     // merely tidiness.
     ref.watch(groupSyncProvider(groupId));
 
-    final form = ref.watch(provider).value;
+    final formState = ref.watch(provider);
+    final form = formState.value;
     if (ledger == null || form == null) {
-      return Scaffold(appBar: AppBar(leading: const BackButton()));
+      return EntryFormLoading(
+        groupId: groupId,
+        entryId: entryId,
+        retryForm: formState.hasError ? () => ref.invalidate(provider) : null,
+      );
     }
     return _SettleUp(
       ledger: ledger,

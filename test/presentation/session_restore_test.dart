@@ -131,6 +131,42 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('failed Google linking returns a guest to a usable save form', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(() => tester.runAsync(db.close));
+    await seedReferenceData(db);
+    final guest = Account(id: 'guest', isAnonymous: true, email: null);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          sessionControllerProvider.overrideWithBuild((_, _) => guest),
+          apiClientProvider.overrideWithValue(null),
+          ledgerProvider.overrideWith((_) => db),
+        ],
+        child: const OpenSplitApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(OpenSplitApp)),
+    );
+    container.read(routerProvider).go('/welcome?error=state_mismatch');
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Your guest account is still here'),
+      findsOneWidget,
+    );
+    expect(container.read(sessionControllerProvider)?.id, guest.id);
+    expect(find.byType(EditableText), findsWidgets);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a signed-out device still lands on welcome', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();

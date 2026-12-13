@@ -26,18 +26,22 @@ GoRouter router(Ref ref) {
     if (previous != null && next != null) sessionChanges.value = next;
   });
 
+  String? resolve(Uri uri, bool signedIn) => redirectAppRoute(
+    uri,
+    signedIn: signedIn,
+    isGuest:
+        signedIn && ref.read(sessionControllerProvider)?.isAnonymous == true,
+  );
+
   final router = buildRouter(
     redirect: (context, state) {
       final signedIn = ref.read(_routingSessionProvider);
       if (signedIn != null) {
-        return redirectAppRoute(state.uri, signedIn: signedIn);
+        return resolve(state.uri, signedIn);
       }
       return ref.read(appStartupProvider.future).then((_) {
         if (!ref.mounted || !context.mounted) return null;
-        return redirectAppRoute(
-          state.uri,
-          signedIn: ref.read(signedInProvider),
-        );
+        return resolve(state.uri, ref.read(signedInProvider));
       });
     },
     refresh: sessionChanges,

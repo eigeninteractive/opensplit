@@ -15,6 +15,7 @@ import '../domain/models/entry.dart';
 import '../domain/models/group_event.dart';
 import 'clock_provider.dart';
 import 'local_providers.dart';
+import 'sync_providers.dart';
 import 'backend_providers.dart';
 
 part 'ledger_providers.g.dart';
@@ -44,10 +45,20 @@ Stream<Profile?> profile(Ref ref, String? profileId) => profileId == null
 Stream<Profile?> myProfile(Ref ref) {
   final accountId = ref.watch(currentAccountIdProvider);
   if (accountId == null) return Stream.value(null);
-  if (ref.watch(ledgerProvider).asData?.value == null) {
+  if (ref.watch(readyLedgerProvider) == null) {
     return const Stream.empty();
   }
   return ref.watch(profileRepositoryProvider).watch(accountId);
+}
+
+/// A missing local row cannot establish that an account has no name
+/// until the first sync has checked its profile.
+@riverpod
+bool profilePending(Ref ref) {
+  final profile = ref.watch(myProfileProvider).unwrapPrevious();
+  if (!profile.hasValue) return !profile.hasError;
+  if (profile.value != null) return false;
+  return ref.watch(syncControllerProvider).awaitingFirstSync;
 }
 
 /// Editing your own profile.

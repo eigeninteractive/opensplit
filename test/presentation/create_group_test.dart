@@ -5,7 +5,11 @@ import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opensplit/application/ledger_providers.dart'
+    show myProfileProvider;
 import 'package:opensplit/application/local_providers.dart';
+import 'package:opensplit/application/sync_coordinator.dart';
+import 'package:opensplit_api/opensplit_api.dart' show AvatarKind;
 import 'package:opensplit/application/sync_providers.dart';
 import 'package:opensplit/data/local/database.dart';
 import 'package:opensplit/data/sync/api_client.dart';
@@ -58,6 +62,88 @@ void main() {
     await seedReferenceData(db);
   });
   tearDown(() => db.close());
+
+  testWidgets(
+    'a delayed profile does not prompt a returning member to rename themselves',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final profiles = StreamController<Profile?>();
+      addTearDown(profiles.close);
+      await tester.pumpWidget(
+        signedInApp(
+          db: db,
+          prefs: await SharedPreferences.getInstance(),
+          overrides: [
+            myProfileProvider.overrideWith((_) => profiles.stream),
+            syncControllerProvider.overrideWithBuild(
+              (_, _) => const SyncStatus(isSyncing: true),
+            ),
+          ],
+          child: const OpenSplitApp(),
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.text('New group'));
+      await _settle(tester);
+      await _enterInto(tester, 'Group name', 'Road trip');
+      expect(find.text('Your name'), findsNothing);
+      profiles.add(null);
+      await _settle(tester);
+      expect(find.text('Checking your profile…'), findsOneWidget);
+      expect(find.text('Your name'), findsNothing);
+      final create = find.widgetWithText(FilledButton, 'Create group');
+      expect(tester.widget<FilledButton>(create).onPressed, isNull);
+
+      profiles.add(
+        const Profile(
+          id: testAccountId,
+          displayName: 'Ravi',
+          avatarKind: AvatarKind.initials,
+        ),
+      );
+      await _settle(tester);
+      expect(find.text('Your name'), findsNothing);
+      expect(find.text('Road trip'), findsOneWidget);
+      expect(tester.widget<FilledButton>(create).onPressed, isNotNull);
+      await _unmount(tester);
+    },
+  );
+
+  testWidgets('after a failed first sync the name stays in the new group', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      signedInApp(
+        db: db,
+        prefs: await SharedPreferences.getInstance(),
+        overrides: [
+          syncControllerProvider.overrideWithBuild(
+            (_, _) => SyncStatus(
+              lastReport: SyncReport(
+                pushed: 0,
+                pulled: 0,
+                failed: 0,
+                error: StateError('Offline'),
+              ),
+            ),
+          ),
+        ],
+        child: const OpenSplitApp(),
+      ),
+    );
+    await _settle(tester);
+    await tester.tap(find.text('New group'));
+    await _settle(tester);
+    expect(find.text('Your name in this group only.'), findsOneWidget);
+    await _enterInto(tester, 'Group name', 'Weekend trip');
+    await _enterInto(tester, 'Your name', 'Ravi');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create group'));
+    await _settle(tester);
+    await _unmount(tester);
+    expect((await db.select(db.members).getSingle()).displayName, 'Ravi');
+    expect(await db.select(db.profiles).get(), isEmpty);
+  });
 
   testWidgets('new group becomes available when currency sync recovers', (
     tester,
