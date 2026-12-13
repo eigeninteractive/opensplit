@@ -23,9 +23,9 @@ bool _newController = false;
 /// Calls [onReady] when a newer release has installed and is waiting for this
 /// tab, or once another tab has already switched to it.
 ///
-/// The worker never takes over a tab by itself (see `service_worker/src/sw.ts`),
-/// so the release this tab loaded stays whole until the person restarts. May
-/// call [onReady] more than once for the same release.
+/// Routine updates wait for Restart. Older web installations that cannot
+/// show the prompt are recovered once by `service_worker/src/sw.ts`.
+/// May call [onReady] more than once for the same release.
 void watchForNewRelease(void Function() onReady) {
   // Absent outside a secure context, such as a LAN address during development.
   if (!web.window.navigator.has('serviceWorker')) return;

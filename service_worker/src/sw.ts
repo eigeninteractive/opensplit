@@ -30,31 +30,50 @@ cleanupOutdatedCaches();
 // and go_router takes it from there. Deep links open offline too.
 registerRoute(new NavigationRoute(createHandlerBoundToURL("/app/")));
 
-// No skipWaiting of its own accord: a tab in the middle of an edit keeps the
-// release it loaded. The page offers a restart, and asks for this once the
-// person takes it (lib/data/web/release_updates_web.dart).
+// Routine updates wait for Restart (lib/data/web/release_updates_web.dart).
 self.addEventListener("message", (event) => {
   if (event.data?.type === SKIP_WAITING) void self.skipWaiting();
 });
-clientsClaim();
 
 /**
- * The worker before this one was hand-written, and answered every reload with
- * a cached redirect, which the browser shows as ERR_FAILED. Waiting for its
- * tabs to close would leave that in place for as long as anyone keeps one open,
- * so it is replaced as soon as this one has installed. Its caches carry its
- * name, which is how it is recognised. Safe to delete once no browser is
- * likely to still have it.
+ * Older shells can fail before Flutter offers Restart. Cross this boundary
+ * once, even for browsers that skip 4.4.3. An empty cache records activation
+ * independently of the files Workbox replaces on every release.
  */
-const LEGACY_CACHE_PREFIX = "opensplit-shell-";
-const legacyCaches = async () => (await caches.keys()).filter((key) => key.startsWith(LEGACY_CACHE_PREFIX));
+const RECOVERED = "opensplit-web-recovery-4.4.3";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(legacyCaches().then((keys) => (keys.length > 0 ? self.skipWaiting() : undefined)));
+  if (self.registration.active) {
+    event.waitUntil(caches.has(RECOVERED).then((done) => (done ? undefined : self.skipWaiting())));
+  }
 });
+
 self.addEventListener("activate", (event) => {
-  event.waitUntil(legacyCaches().then((keys) => Promise.all(keys.map((key) => caches.delete(key)))));
+  event.waitUntil(recoverWindows());
+  event.waitUntil(removeLegacyCaches());
 });
+clientsClaim();
+
+async function recoverWindows() {
+  // Snapshot controlled windows before clientsClaim picks up a fresh install.
+  const tabs = await self.clients.matchAll({ type: "window" });
+  if (await caches.has(RECOVERED)) return;
+  await caches.open(RECOVERED);
+
+  // These navigations can only finish once activation completes. Awaiting
+  // them inside waitUntil would block the very fetches they need.
+  for (const tab of tabs) {
+    void tab.navigate(tab.url).catch(() => {
+      // A closed or navigating tab will get the new shell on its next load.
+    });
+  }
+}
+
+// Remove the hand-written worker's caches on upgrades from before Workbox.
+async function removeLegacyCaches() {
+  const keys = (await caches.keys()).filter((key) => key.startsWith("opensplit-shell-"));
+  await Promise.all(keys.map((key) => caches.delete(key)));
+}
 
 if (__FIREBASE_CONFIG__) {
   // Only pushes that arrive with no visible tab reach here; Firebase forwards

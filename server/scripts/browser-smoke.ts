@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { test } from "node:test";
 import { chromium, type Page, webkit } from "playwright";
 
@@ -20,6 +21,61 @@ async function enableAccessibility(page: Page) {
 }
 
 for (const engine of [webkit, chromium]) {
+  test(`${engine.name()} recovers old tabs once and leaves the next update waiting`, { timeout: 60000 }, async (t) => {
+    // Change the worker at the same URL as a deployment would. The old page
+    // has no Flutter or update listener, so only the new worker can reload it.
+    const response = await fetch(`${origin}/app/sw.js`);
+    assert.ok(response.ok);
+    const release = await response.text();
+    let worker = "self.addEventListener('activate', e => e.waitUntil(self.clients.claim()))";
+    const server = createServer((request, res) => {
+      if (request.url === "/app/sw.js") {
+        res.writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-store" });
+        res.end(worker);
+      } else {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(worker === release ? "<title>Recovered</title>" : "<title>Original</title>");
+      }
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    t.after(() => server.close());
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const base = `http://127.0.0.1:${address.port}`;
+    const context = await engine.launchPersistentContext("");
+    t.after(() => context.close());
+    const site = await context.newPage();
+    await site.goto(base);
+    await site.evaluate(async () => {
+      localStorage.setItem("saved", "kept");
+      await navigator.serviceWorker.register("/app/sw.js");
+    });
+    const tabs = [await context.newPage(), await context.newPage()];
+    for (const [i, tab] of tabs.entries()) {
+      await tab.goto(`${base}/app/?tab=${i}`);
+      await tab.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    }
+    const update = () =>
+      site.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration("/app/");
+        if (!registration) throw new Error("Missing app registration");
+        await registration.update();
+      });
+    worker = release;
+    await update();
+    for (const [i, tab] of tabs.entries()) {
+      await tab.waitForFunction(() => document.title === "Recovered");
+      assert.equal(tab.url(), `${base}/app/?tab=${i}`);
+      assert.equal(await tab.evaluate(() => localStorage.getItem("saved")), "kept");
+    }
+    assert.equal(await site.title(), "Original");
+
+    worker = `${release}\n// routine update`;
+    await update();
+    await site.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration("/app/"))?.waiting);
+    for (const tab of tabs) assert.equal(await tab.title(), "Recovered");
+  });
+
   test(`${engine.name()} opens and reopens a saved group through the installed worker`, { timeout: 90000 }, async (t) => {
     // A fresh persistent profile allows WebKit to grant file storage.
     const context = await engine.launchPersistentContext("", { viewport: { width: 390, height: 844 } });
