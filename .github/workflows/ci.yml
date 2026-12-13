@@ -170,6 +170,10 @@ jobs:
           pnpm exec wrangler dev --env test --port 8787 --test-scheduled &
           timeout 120 bash -c \
             'until curl -sf http://127.0.0.1:8787/api/health >/dev/null; do sleep 1; done'
+      - name: Check login, storage and offline reloads in WebKit and Chromium
+        run: |
+          pnpm exec playwright install --with-deps --only-shell chromium webkit
+          node --test scripts/browser-smoke.ts
       # Reaches the real ECB feed, which is the one thing no stub can check:
       # whether the adapter still parses what the provider actually sends. A
       # failure here is not fatal — the rate tests skip when nothing was

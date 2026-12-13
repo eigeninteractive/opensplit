@@ -11,7 +11,11 @@ enum EntryEditResult {
 }
 
 /// Maps native App Links and authentication detours onto internal app routes.
-String? redirectAppRoute(Uri uri, {required bool signedIn}) {
+String? redirectAppRoute(
+  Uri uri, {
+  required bool signedIn,
+  bool isGuest = false,
+}) {
   final path = uri.path;
   if (path == '/app' || path.startsWith('/app/')) {
     final internal = path.substring('/app'.length);
@@ -30,6 +34,11 @@ String? redirectAppRoute(Uri uri, {required bool signedIn}) {
     ).toString();
   }
   if (signedIn && path == '/welcome') {
+    // An expired callback can lose its return destination. Keep the guest
+    // session and offer another attempt without forwarding provider details.
+    if (isGuest && uri.queryParameters.containsKey('error')) {
+      return '/account/save?googleError=1';
+    }
     return safeReturnLocation(uri.queryParameters['from']);
   }
   return null;

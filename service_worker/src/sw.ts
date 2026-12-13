@@ -28,7 +28,7 @@ cleanupOutdatedCaches();
 
 // Every navigation in scope is a client route, so each answers with the shell
 // and go_router takes it from there. Deep links open offline too.
-registerRoute(new NavigationRoute(createHandlerBoundToURL("/app/index.html")));
+registerRoute(new NavigationRoute(createHandlerBoundToURL("/app/")));
 
 // No skipWaiting of its own accord: a tab in the middle of an edit keeps the
 // release it loaded. The page offers a restart, and asks for this once the

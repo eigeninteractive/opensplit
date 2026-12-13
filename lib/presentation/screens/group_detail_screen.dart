@@ -135,7 +135,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
           leading: const BackButton(),
           actions: [if (kIsWeb) SyncRefreshButton.group(groupId)],
         ),
-        body: const SavedDataLoading(label: 'Loading saved group…'),
+        body: GroupLedgerLoading(groupId: groupId),
       );
     }
 

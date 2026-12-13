@@ -69,11 +69,16 @@ final List<OrderingTerm Function($GroupEventsTable)> oldestFirst = [
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  /// Opens the ledger belonging to [accountId].
-  AppDatabase.forAccount(String accountId, {this._resumeSession = true})
-    : super(openAccountDatabase(accountId));
+  /// Opens the per-account ledger, including the browser worker handshake.
+  static Future<AppDatabase> forAccount(
+    String accountId, {
+    bool resumeSession = true,
+  }) async => AppDatabase(
+    await openAccountDatabase(accountId),
+    resumeSession: resumeSession,
+  );
 
-  AppDatabase(super.executor) : _resumeSession = false;
+  AppDatabase(super.executor, {this._resumeSession = false});
 
   final bool _resumeSession;
 

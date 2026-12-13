@@ -90,6 +90,7 @@
       inset: 0;
       z-index: 1;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       background: var(--surface);
@@ -102,6 +103,22 @@
       width: 190px;
       height: 190px;
       color: var(--primary);
+    }
+    #launch-help {
+      max-width: 25rem;
+      padding: 1.5rem;
+      font:
+        1rem / 1.5 system-ui,
+        sans-serif;
+      text-align: center;
+    }
+    #launch-help button {
+      background: var(--primary);
+      color: var(--surface);
+      border: 0;
+      border-radius: 2rem;
+      padding: 0.75rem 1.5rem;
+      font: inherit;
     }
     #splash.done {
       opacity: 0;
@@ -124,18 +141,37 @@
         </mask>
         <circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="6.5" mask="url(#slash)"></circle>
       </svg>
+      <div id="launch-help" hidden role="alert">
+        <p>OpenSplit is taking longer than usual to start. Check your connection and try again.</p>
+        <button type="button" onclick="location.reload()">Retry</button>
+      </div>
     </div>
 
     <noscript>
+      <style>
+      #splash {
+        display: none;
+      }
+      </style>
       <p style="padding:24px">OpenSplit needs JavaScript. The Android app does not.</p>
     </noscript>
 
     <script>
+    // Flutter cannot offer recovery if the engine or entry point never loads.
+    function showLaunchHelp() {
+      const splash = document.getElementById("splash");
+      if (!splash) return;
+      splash.removeAttribute("aria-hidden");
+      document.getElementById("launch-help").hidden = false;
+    }
+    const launchTimeout = setTimeout(showLaunchHelp, 30000);
+
     // Sent by the app (lib/data/web/launch_signal_web.dart) once a screen with
     // real data is drawn. Not Flutter's flutter-first-frame, which fires as
     // soon as the first frame is built, even while the app holds it back.
     window.addEventListener("opensplit-launch-shown", () => {
-      var splash = document.getElementById("splash");
+      clearTimeout(launchTimeout);
+      const splash = document.getElementById("splash");
       if (!splash) return;
       splash.classList.add("done");
       setTimeout(() => {
@@ -143,6 +179,6 @@
       }, 200);
     });
     </script>
-    <script src="flutter_bootstrap.js" async></script>
+    <script src="flutter_bootstrap.js" onerror="showLaunchHelp()" async></script>
   </body>
 </html>

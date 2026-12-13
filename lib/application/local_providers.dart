@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../data/fx/drift_fx_repository.dart';
 import '../data/local/database.dart';
+import '../data/local/ledger_connection.dart';
 import '../data/platform/device_time_zone.dart';
 import '../data/repositories/drift_category_repository.dart';
 import '../data/repositories/drift_currency_repository.dart';
@@ -26,22 +29,30 @@ String? currentAccountId(Ref ref) => ref.watch(sessionControllerProvider)?.id;
 @Riverpod(keepAlive: true)
 Future<String?> deviceZone(Ref ref) => deviceTimeZone();
 
-/// This account's ledger, and no other account's.
-@Riverpod(keepAlive: true)
-AppDatabase appDatabase(Ref ref) {
+/// Opens one ledger per signed-in account. A failed open needs a new
+/// connection, so only an explicit retry starts another attempt.
+@Riverpod(keepAlive: true, retry: _noRetry)
+FutureOr<AppDatabase?> ledger(Ref ref) {
   final accountId = ref.watch(currentAccountIdProvider);
-  if (accountId == null) {
-    // Nothing renders above this without a session: the router sends anyone
-    // without one to the welcome screen.
-    throw StateError(
-      'There is no account, so there is no ledger to open. Something read a '
-      'repository before anybody signed in.',
-    );
-  }
-  final db = AppDatabase.forAccount(accountId);
-  ref.onDispose(db.close);
-  return db;
+  if (accountId == null) return null;
+
+  final connection = LedgerConnection(AppDatabase.forAccount(accountId));
+  ref.onDispose(connection.close);
+  return connection.ready;
 }
+
+Duration? _noRetry(int count, Object error) => null;
+
+/// Background work must wait for this account, even during a refresh.
+@Riverpod(keepAlive: true)
+AppDatabase? readyLedger(Ref ref) =>
+    ref.watch(ledgerProvider).unwrapPrevious().asData?.value;
+
+/// Repositories are only available after the ledger opens.
+@Riverpod(keepAlive: true)
+AppDatabase appDatabase(Ref ref) =>
+    ref.watch(readyLedgerProvider) ??
+    (throw StateError('The ledger is not ready.'));
 
 /// Pending writes waiting for a server.
 @Riverpod(keepAlive: true)

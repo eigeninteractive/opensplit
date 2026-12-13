@@ -107,8 +107,8 @@ class _OpenSplitAppState extends ConsumerState<OpenSplitApp>
     // One UI can change its palette while the app is in the background.
     // Re-read the plugin; brightness and the palette are separate settings.
     ref.invalidate(wallpaperSchemesProvider);
-    if (ref.read(signedInProvider)) {
-      unawaited(ref.read(appDatabaseProvider).noticeWritesElsewhere());
+    if (ref.read(readyLedgerProvider) case final db?) {
+      unawaited(db.noticeWritesElsewhere());
     }
     ref.read(syncControllerProvider.notifier).resumed();
     _offerUpdate();
@@ -261,6 +261,11 @@ class _StartupScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(l10n.startupFailed, textAlign: TextAlign.center),
+                    if (kIsWeb)
+                      const Text(
+                        'Try a regular browser window with site data enabled.',
+                        textAlign: TextAlign.center,
+                      ),
                     const SizedBox(height: 12),
                     FilledButton(onPressed: onRetry, child: Text(l10n.retry)),
                   ],

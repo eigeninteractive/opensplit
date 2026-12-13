@@ -40,10 +40,11 @@
 # a pointless one to impose on marketing pages at the root that somebody else
 # designs and that embed Google Fonts.
 #
+# Safari ignores credentialless. Use require-corp on documents and workers.
 # The pair is safe here only because no sign-in depends on a popup: the web
 # build hands the whole page to Google and comes back. Adding an in-page Google
 # button without first removing these breaks sign-in silently, in release
 # builds only.
 /app/*
   Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Embedder-Policy: credentialless
+  Cross-Origin-Embedder-Policy: require-corp

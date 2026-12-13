@@ -122,9 +122,16 @@ final class BetterAuthService implements AuthService {
     final departure = await pending.take();
     if (departure == null) return null;
 
-    final refusal = _refusalInCallbackUrl();
-    if (refusal != null) {
-      if (departure.intent == IdentityIntent.link) throw refusal;
+    final parameters = Uri.base.queryParameters;
+    final code = parameters['error'] ?? parameters['error_code'];
+    if (code != null) {
+      if (departure.intent == IdentityIntent.link &&
+          (code.contains('already') ||
+              (parameters['error_description'] ?? '').contains('already'))) {
+        throw const IdentityAlreadyInUse(
+          'That Google account already has an OpenSplit account of its own.',
+        );
+      }
       return null;
     }
 
@@ -180,7 +187,8 @@ final class BetterAuthService implements AuthService {
   }
 
   @override
-  Future<void> deleteAccount() async {
+  Future<void> deleteAccount({Future<void> Function()? onDeleted}) async {
+    final accountId = _current?.id;
     try {
       await fetch(client.getAccountApi().deleteAccount());
     } on ApiFailure catch (failure) {
@@ -189,8 +197,12 @@ final class BetterAuthService implements AuthService {
       }
       rethrow;
     }
-    // The session went with the account.
-    await _adopt(null, token: null);
+    try {
+      await onDeleted?.call();
+    } finally {
+      // The server has ended this session even if local cleanup failed.
+      if (_current?.id == accountId) await _adopt(null, token: null);
+    }
   }
 
   @override
@@ -262,20 +274,6 @@ final class BetterAuthService implements AuthService {
       throw StateError('A replaced session arrived without its stranded id.');
     }
     return SessionReplaced(account: body.account, strandedUserId: stranded);
-  }
-
-  IdentityAlreadyInUse? _refusalInCallbackUrl() {
-    final parameters = Uri.base.queryParameters;
-    final code = parameters['error'] ?? parameters['error_code'];
-    if (code == null) return null;
-
-    final description = parameters['error_description'] ?? '';
-    if (!code.contains('already') && !description.contains('already')) {
-      return null;
-    }
-    return const IdentityAlreadyInUse(
-      'That Google account already has an OpenSplit account of its own.',
-    );
   }
 
   void dispose() => _changes.close();

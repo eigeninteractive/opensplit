@@ -21,6 +21,17 @@ class GroupAccess extends ConsumerWidget {
     final group = ref.watch(groupProvider(groupId));
     final members = ref.watch(membersProvider(groupId));
     final account = ref.watch(currentAccountIdProvider);
+    if (group.hasError || members.hasError) {
+      return Scaffold(
+        appBar: AppBar(leading: const BackButton()),
+        body: SavedDataError(
+          onRetry: () {
+            ref.invalidate(groupProvider(groupId));
+            ref.invalidate(membersProvider(groupId));
+          },
+        ),
+      );
+    }
     if (!group.hasValue || !members.hasValue) {
       return Scaffold(
         appBar: AppBar(leading: const BackButton()),
@@ -33,6 +44,57 @@ class GroupAccess extends ConsumerWidget {
       return const GroupUnavailableScreen();
     }
     return child;
+  }
+}
+
+/// GroupAccess has already resolved membership. The remaining input to the
+/// ledger is the entries stream, which can fail independently.
+class GroupLedgerLoading extends ConsumerWidget {
+  const GroupLedgerLoading({super.key, required this.groupId});
+
+  final String groupId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entries = entriesProvider(groupId);
+    if (ref.watch(entries).hasError) {
+      return SavedDataError(onRetry: () => ref.invalidate(entries));
+    }
+    return const SavedDataLoading(label: 'Loading saved group…');
+  }
+}
+
+/// Shared by the expense and payment editors while their forms are seeded.
+class EntryFormLoading extends ConsumerWidget {
+  const EntryFormLoading({
+    super.key,
+    required this.groupId,
+    this.entryId,
+    this.retryForm,
+  });
+
+  final String groupId;
+  final String? entryId;
+  final VoidCallback? retryForm;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ledger = ref.watch(groupLedgerProvider(groupId));
+    final currencies = ref.watch(currenciesProvider);
+    final id = entryId;
+    return Scaffold(
+      appBar: AppBar(leading: const BackButton()),
+      body: switch (ledger) {
+        null => GroupLedgerLoading(groupId: groupId),
+        _ when retryForm != null => SavedDataError(onRetry: retryForm!),
+        _ when id != null && !ledger.entries.any((entry) => entry.id == id) =>
+          const Center(child: Text('This record isn’t on this device.')),
+        _ when currencies.hasError => SavedDataError(
+          onRetry: () => ref.invalidate(currenciesProvider),
+        ),
+        _ => const SavedDataLoading(label: 'Opening editor…'),
+      },
+    );
   }
 }
 

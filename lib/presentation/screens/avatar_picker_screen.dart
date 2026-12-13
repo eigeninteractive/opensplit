@@ -60,7 +60,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
     if (id == null) return null;
     // Not until the saved profile has been read: what is shown first becomes
     // the picture that "unchanged" is measured against.
-    final saved = ref.watch(myProfileProvider);
+    final saved = ref.watch(myProfileProvider).unwrapPrevious();
     if (!saved.hasValue) return null;
     final profile = saved.value;
     return (
@@ -125,7 +125,11 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
       ),
       body: PageBody(
         child: subject == null || chosen == null
-            ? const SavedDataLoading(label: 'Loading the current picture')
+            ? groupId == null && ref.watch(myProfileProvider).hasError
+                  ? SavedDataError(
+                      onRetry: () => ref.invalidate(myProfileProvider),
+                    )
+                  : const SavedDataLoading(label: 'Loading the current picture')
             : _Picker(
                 subject: subject,
                 chosen: chosen,

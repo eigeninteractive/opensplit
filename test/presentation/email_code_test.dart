@@ -22,7 +22,7 @@ void main() {
           ProviderScope(
             overrides: [
               accountControllerProvider.overrideWith(() => controller),
-              accountProvider.overrideWith((ref) => Stream.value(_guest)),
+              sessionControllerProvider.overrideWithBuild((_, _) => _guest),
             ],
             child: MaterialApp(
               theme: buildTheme(Brightness.light),

@@ -32,11 +32,13 @@ class _StaleSession implements AuthService {
   Stream<Account?> authStateChanges() => Stream.value(currentUser);
 
   @override
-  Future<void> deleteAccount() async {
+  Future<void> deleteAccount({Future<void> Function()? onDeleted}) async {
     calls.add('delete');
     if (!_fresh) {
       throw const ReauthenticationRequired('Confirm it is you.');
     }
+    await onDeleted?.call();
+    await signOut();
   }
 
   @override
@@ -80,8 +82,9 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        appDatabaseProvider.overrideWithValue(db),
-        currentAccountIdProvider.overrideWithValue(testAccountId),
+        ledgerProvider.overrideWith(
+          (ref) => ref.watch(currentAccountIdProvider) == null ? null : db,
+        ),
         authServiceProvider.overrideWithValue(auth),
         apiClientProvider.overrideWithValue(null),
         if (impact != null)

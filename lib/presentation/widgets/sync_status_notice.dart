@@ -7,20 +7,38 @@ import '../../application/backend_providers.dart';
 import '../launch_hold.dart';
 import 'inline_notice.dart';
 
-/// Stands in, invisibly, for saved content the local database has not
-/// returned yet.
-///
-/// At launch the splash covers it (see [LaunchHold]); after launch a local
-/// read finishes before a spinner would be worth drawing.
+/// Holds the splash at launch without flashing text during local reads.
 class SavedDataLoading extends StatelessWidget {
   const SavedDataLoading({super.key, required this.label});
 
-  /// The saved content being opened, for screen readers.
+  /// Describes the pending read to screen readers.
   final String label;
 
   @override
   Widget build(BuildContext context) => LaunchPlaceholder(
-    child: Semantics(label: label, child: const SizedBox.expand()),
+    child: Semantics(label: label, child: const SizedBox.shrink()),
+  );
+}
+
+/// A local read failed. Retrying the query leaves queued changes intact.
+class SavedDataError extends StatelessWidget {
+  const SavedDataError({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: InlineNotice(
+        icon: Icons.storage_outlined,
+        title: 'Could not read saved data',
+        message: 'Try reading the data on this device again.',
+        actions: [
+          TextButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
+      ),
+    ),
   );
 }
 
@@ -84,6 +102,30 @@ class InitialSyncProgress extends ConsumerWidget
     return SizedBox.fromSize(
       size: preferredSize,
       child: checking ? LinearProgressIndicator(semanticsLabel: label) : null,
+    );
+  }
+}
+
+/// Explains why a new device cannot create a group yet.
+class CurrencyNotice extends ConsumerWidget {
+  const CurrencyNotice({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(syncControllerProvider);
+    if (!status.enabled) {
+      return const Text('Connect to OpenSplit to download currencies.');
+    }
+    if (status.isSyncing) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Text('Getting currencies for new groups…'),
+      );
+    }
+    return _SyncProblem(
+      title: 'Currencies needed to create a group',
+      message: 'Connect to the internet to download currencies.',
+      onRetry: () => ref.read(syncControllerProvider.notifier).syncAll(),
     );
   }
 }

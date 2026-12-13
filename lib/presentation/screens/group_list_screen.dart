@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/ledger_providers.dart';
 import '../../application/preferences_providers.dart';
 import '../../application/session_providers.dart';
+import '../../application/sync_providers.dart';
 import '../../data/local/database.dart';
 import '../../data/repositories/drift_group_repository.dart';
 import '../../domain/avatar.dart';
@@ -46,7 +47,12 @@ class GroupListScreen extends ConsumerWidget {
         if (listing.isCurrent) listing,
     ];
     final overview = ref.watch(groupsOverviewProvider);
-    final currencies = ref.watch(currenciesProvider).asData?.value ?? const {};
+    final currencyState = ref.watch(currenciesProvider);
+    final currencies = currencyState.value ?? const {};
+    final writable = !ref.watch(requiresAppUpdateProvider);
+    final needsCurrencies = writable && currencies.isEmpty;
+    final showList =
+        groupsAsync.hasValue && (groups.isNotEmpty || !needsCurrencies);
     final hasSidebar =
         MediaQuery.sizeOf(context).width >= navigationSidebarMinWidth;
 
@@ -65,42 +71,52 @@ class GroupListScreen extends ConsumerWidget {
           ? const InitialSyncProgress(label: 'Checking for your groups')
           : null,
       // A group's default currency must already exist in the local ledger.
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed:
-            !ref.watch(requiresAppUpdateProvider) && currencies.isNotEmpty
-            ? () => showCreateGroupSheet(context)
-            : null,
-        icon: const Icon(Icons.group_add_outlined),
-        label: const Text('New group'),
-      ),
+      floatingActionButton:
+          writable && currencies.isNotEmpty && groupsAsync.hasValue
+          ? FloatingActionButton.extended(
+              heroTag: null,
+              onPressed: () => showCreateGroupSheet(context),
+              icon: const Icon(Icons.group_add_outlined),
+              label: const Text('New group'),
+            )
+          : null,
       // PullToSync wraps the scroll view rather than living inside it, so it
       // goes around the whole destination -- which is why this one screen
       // builds its own rather than handing slivers over.
       wrap: (view) => PullToSync.everything(child: view),
-      slivers: switch (groupsAsync) {
-        AsyncError(:final error) => [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: _Message(text: 'Could not load groups.\n$error'),
+      slivers: [
+        if (groupsAsync.hasError)
+          SliverToBoxAdapter(
+            child: SavedDataError(onRetry: () => ref.invalidate(source)),
+          )
+        else if (currencyState.hasError)
+          SliverToBoxAdapter(
+            child: SavedDataError(
+              onRetry: () => ref.invalidate(currenciesProvider),
+            ),
+          )
+        else if (needsCurrencies &&
+            currencyState.hasValue &&
+            groupsAsync.hasValue)
+          const SliverToBoxAdapter(child: CurrencyNotice())
+        else if (!showList)
+          const SliverToBoxAdapter(
+            child: SavedDataLoading(label: 'Loading saved groups'),
           ),
-        ],
-        AsyncValue(hasValue: true) => _GroupList.slivers(
-          groups: [
-            for (final listing in groups)
-              if (!overview.quietGroupIds.contains(listing.group.id)) listing,
-          ],
-          settled: [
-            for (final listing in groups)
-              if (overview.quietGroupIds.contains(listing.group.id)) listing,
-          ],
-          standing: overview.standing,
-          currencies: currencies,
-        ),
-        // Nothing, rather than placeholder cards: at launch the splash covers
-        // this, and afterwards a local read is too quick to be worth drawing.
-        _ => const [LaunchPlaceholder(child: SliverToBoxAdapter())],
-      },
+        if (showList)
+          ..._GroupList.slivers(
+            groups: [
+              for (final listing in groups)
+                if (!overview.quietGroupIds.contains(listing.group.id)) listing,
+            ],
+            settled: [
+              for (final listing in groups)
+                if (overview.quietGroupIds.contains(listing.group.id)) listing,
+            ],
+            standing: overview.standing,
+            currencies: currencies,
+          ),
+      ],
     );
   }
 }
@@ -112,12 +128,14 @@ class _HomeAccountButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final account = ref.watch(accountProvider).value;
+    final account = ref.watch(sessionControllerProvider);
     if (account == null) return const SizedBox.shrink();
 
     final isGuest = account.isAnonymous;
     final needsRecovery = isGuest && hasGroups;
-    final profile = isGuest ? null : ref.watch(myProfileProvider).value;
+    final profile = isGuest
+        ? null
+        : ref.watch(myProfileProvider).unwrapPrevious().value;
     final scheme = Theme.of(context).colorScheme;
     return IconButton(
       tooltip: needsRecovery
@@ -357,21 +375,18 @@ class _GroupTile extends ConsumerWidget {
   }
 }
 
-class _EmptyState extends StatelessWidget {
+class _EmptyState extends ConsumerWidget {
   const _EmptyState();
 
   @override
-  Widget build(BuildContext context) =>
-      const EmptyState(icon: Icons.groups_outlined, title: 'No groups yet');
-}
-
-class _Message extends StatelessWidget {
-  const _Message({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(padding: const EdgeInsets.all(24), child: Text(text)),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sync = ref.watch(syncControllerProvider);
+    final title = switch (sync) {
+      _ when sync.awaitingFirstSync => 'Checking for your groups…',
+      _ when !sync.hasCompletedFullSync && sync.error != null =>
+        'No groups saved on this device',
+      _ => 'No groups yet',
+    };
+    return EmptyState(icon: Icons.groups_outlined, title: title);
+  }
 }

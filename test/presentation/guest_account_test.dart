@@ -30,8 +30,8 @@ Future<void> _pumpPrompt(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         currentAccountIdProvider.overrideWithValue(testAccountId),
-        accountProvider.overrideWith(
-          (ref) => Stream.value(_account(guest: guest)),
+        sessionControllerProvider.overrideWithBuild(
+          (_, _) => _account(guest: guest),
         ),
       ],
       child: MaterialApp(

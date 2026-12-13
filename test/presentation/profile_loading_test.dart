@@ -21,7 +21,7 @@ const _saved = Profile(
   displayName: 'Ana Lima',
 );
 
-/// Reading the saved profile draws nothing; waiting on a server is shown.
+/// Local profile reads keep the launch frame and never flash a spinner.
 void main() {
   Future<StreamController<Profile?>> mount(
     WidgetTester tester,
@@ -34,7 +34,7 @@ void main() {
         overrides: [
           currentAccountIdProvider.overrideWithValue(_account),
           myProfileProvider.overrideWith((ref) => profile.stream),
-          accountProvider.overrideWith((ref) => Stream.value(null)),
+          sessionControllerProvider.overrideWithBuild((_, _) => null),
         ],
         child: MaterialApp(home: screen),
       ),
@@ -88,6 +88,14 @@ void main() {
     await tester.pump();
     expect(find.byType(SavedDataLoading), findsOneWidget);
     expect(find.text('Add the name your groups see'), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Loading your account'), findsNothing);
+    expect(find.bySemanticsLabel('Loading your account'), findsOneWidget);
+    profile.addError(StateError('read failed'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Could not read saved data'), findsOneWidget);
 
     profile.add(_saved);
     await tester.pump();

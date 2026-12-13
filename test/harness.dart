@@ -32,7 +32,7 @@ Widget signedInApp({
     sharedPreferencesProvider.overrideWithValue(prefs),
     // Supplied directly, so the test's in-memory database is used instead of
     // the per-account file the app would open.
-    appDatabaseProvider.overrideWithValue(db),
+    ledgerProvider.overrideWith((ref) => db),
     signedInProvider.overrideWithValue(true),
     currentAccountIdProvider.overrideWithValue(accountId),
 

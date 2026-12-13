@@ -107,7 +107,9 @@ abstract interface class AuthService {
   /// Deletes this account on the server, permanently. Throws
   /// [ReauthenticationRequired] when an account with an address has not signed
   /// in recently; a guest never needs to.
-  Future<void> deleteAccount();
+  ///
+  /// [onDeleted] runs after confirmation and before the signed-out event.
+  Future<void> deleteAccount({Future<void> Function()? onDeleted});
 
   /// Sends a code to this account's own address, and says which address.
   Future<String> startReauthentication();

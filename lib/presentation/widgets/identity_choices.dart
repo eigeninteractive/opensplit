@@ -65,6 +65,7 @@ class _IdentityChoicesState extends ConsumerState<IdentityChoices> {
   });
 
   Future<void> _verify() => _run(() async {
+    final onSignedIn = widget.onSignedIn;
     await ref
         .read(accountControllerProvider.notifier)
         .verifyEmailCode(
@@ -74,10 +75,11 @@ class _IdentityChoicesState extends ConsumerState<IdentityChoices> {
           // sendEmailCode can only have started a sign-in.
           flow: EmailFlow.signInPending,
         );
-    await widget.onSignedIn?.call();
+    await onSignedIn?.call();
   });
 
   Future<void> _google() => _run(() async {
+    final onSignedIn = widget.onSignedIn;
     // Read before the await: on the web this call navigates the page away, and
     // the destination has to be settled while there is still a route to read.
     final returnTo = returnDestination(GoRouterState.of(context).uri);
@@ -89,7 +91,7 @@ class _IdentityChoicesState extends ConsumerState<IdentityChoices> {
         .continueWithGoogle(returnTo: returnTo, allowSignIn: true);
     switch (attempt) {
       case AttemptCompleted():
-        await widget.onSignedIn?.call();
+        await onSignedIn?.call();
       // Nothing to do for either: the browser is on its way to Google and
       // finishes through the resume at startup, or the picker was dismissed and
       // nothing happened at all.
@@ -100,8 +102,9 @@ class _IdentityChoicesState extends ConsumerState<IdentityChoices> {
   });
 
   Future<void> _guest() => _run(() async {
+    final onSignedIn = widget.onSignedIn;
     await ref.read(sessionControllerProvider.notifier).continueAsGuest();
-    await widget.onSignedIn?.call();
+    await onSignedIn?.call();
   });
 
   @override

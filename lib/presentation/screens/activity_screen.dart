@@ -31,7 +31,8 @@ class ActivityScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final events = ref.watch(groupActivityProvider(groupId)).value;
+    final activity = ref.watch(groupActivityProvider(groupId));
+    final events = activity.value;
     final ledger = ref.watch(groupLedgerProvider(groupId));
 
     // Only worth saying when there is somewhere for a line to be going.
@@ -50,6 +51,9 @@ class ActivityScreen extends ConsumerWidget {
       ),
       body: PageBody(
         child: switch (events) {
+          null when activity.hasError => SavedDataError(
+            onRetry: () => ref.invalidate(groupActivityProvider(groupId)),
+          ),
           null => const SavedDataLoading(label: 'Loading activity'),
           [] => const _Empty(),
           _ => _Feed(

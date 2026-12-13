@@ -83,10 +83,15 @@ Future<void> _mount(
         groupProvider(_group.id).overrideWith((ref) => Stream.value(_group)),
         groupLedgerProvider(_group.id).overrideWith((ref) => _ledger),
         groupSyncProvider(_group.id).overrideWith((ref) async {}),
-        currenciesProvider.overrideWith((ref) => Stream.value({})),
+        ledgerProvider.overrideWith((_) => null),
+        currenciesProvider.overrideWith(
+          (ref) => Stream.value(const {
+            'INR': Currency(code: 'INR', exponent: 2, name: 'Rupee'),
+          }),
+        ),
         failedWritesProvider.overrideWith((ref) => Stream.value([])),
         pendingConflictsProvider.overrideWith((ref) => Stream.value([])),
-        accountProvider.overrideWith((ref) => Stream.value(null)),
+        sessionControllerProvider.overrideWithBuild((_, _) => null),
       ],
       child: MaterialApp(home: screen),
     ),
@@ -204,6 +209,7 @@ void main() {
     // Nothing group-shaped is drawn while the database has not answered: the
     // splash covers that wait, and this marker is what keeps it up.
     expect(find.byType(LaunchPlaceholder, skipOffstage: false), findsOneWidget);
+    expect(find.text('Loading saved groups'), findsNothing);
     expect(find.text('No groups yet'), findsNothing);
     groups.add([_group]);
     await tester.pumpAndSettle();
@@ -211,27 +217,29 @@ void main() {
     expect(find.byType(LaunchPlaceholder, skipOffstage: false), findsNothing);
   });
 
-  testWidgets('an empty list shows at once while the first refresh runs', (
-    tester,
-  ) async {
-    final sync = _TestSync(initial: const SyncStatus(isSyncing: true));
-    await _mount(
-      tester,
-      sync,
-      const GroupListScreen(),
-      groups: Stream.value(const []),
-    );
-    await tester.pump();
-    expect(find.text('No groups yet'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  testWidgets(
+    'an empty cache waits for confirmation before declaring no groups',
+    (tester) async {
+      final sync = _TestSync(initial: const SyncStatus(isSyncing: true));
+      await _mount(
+        tester,
+        sync,
+        const GroupListScreen(),
+        groups: Stream.value(const []),
+      );
+      await tester.pump();
+      expect(find.text('Checking for your groups…'), findsOneWidget);
+      expect(find.text('No groups yet'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
-    sync.finish();
-    await tester.pumpAndSettle();
-    expect(find.text('No groups yet'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-  });
+      sync.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('No groups yet'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    },
+  );
 
-  testWidgets('an empty list keeps its empty state through a failed refresh', (
+  testWidgets('a failed first refresh only describes the local cache', (
     tester,
   ) async {
     final sync = _TestSync(initial: const SyncStatus(isSyncing: true));
@@ -253,7 +261,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('No groups yet'), findsOneWidget);
+    expect(find.text('No groups saved on this device'), findsOneWidget);
     expect(find.text('Could not refresh'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });

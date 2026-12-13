@@ -34,7 +34,7 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(preferences),
           authServiceProvider.overrideWithValue(auth),
-          appDatabaseProvider.overrideWithValue(db),
+          ledgerProvider.overrideWith((ref) => db),
           // No network here either -- see the note in signedInApp.
           apiClientProvider.overrideWithValue(null),
         ],
@@ -85,7 +85,7 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(preferences),
         authServiceProvider.overrideWithValue(auth),
-        appDatabaseProvider.overrideWithValue(db),
+        ledgerProvider.overrideWith((ref) => db),
         // No network here either -- see the note in signedInApp.
         apiClientProvider.overrideWithValue(null),
       ],

@@ -187,7 +187,7 @@ class SharedFeeds {
   }
 
   /// Forgets where the profile feed stands, so the next pull re-reads it.
-  Future<void> resetProfileFeed() => (db.delete(
+  static Future<void> resetProfileFeed(AppDatabase db) => (db.delete(
     db.feedCursors,
   )..where((t) => t.feed.equals(_profileFeed))).go();
 

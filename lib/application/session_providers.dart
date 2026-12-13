@@ -60,59 +60,41 @@ class SessionController extends _$SessionController {
     state = user;
     return user;
   }
-
-  /// Ends the session.
-  Future<void> signOut() async {
-    ref.read(apiAccessProvider).requireWritable();
-    final auth = ref.read(authServiceProvider);
-    if (auth == null) return;
-
-    await forgetLocalLedger(ref.read(appDatabaseProvider), requireSynced: true);
-    await ref
-        .read(notificationPreferenceProvider.notifier)
-        .releaseDeviceAndSignOut(() async {
-          await auth.signOut();
-          state = null;
-        });
-  }
-
-  /// Sends a code to this account's own address, before an action that
-  /// cannot be undone. Returns the address.
-  Future<String> startReauthentication() => _auth().startReauthentication();
-
-  /// Confirms it is still this account's owner.
-  Future<void> reauthenticate(String code) => _auth().reauthenticate(code);
-
-  AuthService _auth() {
-    final auth = ref.read(authServiceProvider);
-    if (auth == null) {
-      throw StateError('This build has no backend, so it has no accounts.');
-    }
-    return auth;
-  }
-
-  /// Deletes the account, then leaves the device as a sign-out would.
-  Future<void> deleteAccount() async {
-    final auth = ref.read(authServiceProvider);
-    if (auth == null) return;
-
-    await auth.deleteAccount();
-    await forgetLocalLedger(ref.read(appDatabaseProvider));
-    await auth.signOut();
-    state = null;
-  }
 }
 
 /// Whether anybody is signed in, for the router to redirect on.
 @Riverpod(keepAlive: true)
 bool signedIn(Ref ref) => ref.watch(sessionControllerProvider) != null;
 
-/// Attaching a real account to this device, and the sign-in it sometimes turns
-/// out to be instead.
+/// Coordinates identity changes and account-scoped data. The ledger depends
+/// on the session, so the session provider itself must never read the ledger.
 @Riverpod(keepAlive: true)
 class AccountController extends _$AccountController {
   @override
   void build() {}
+
+  /// Clears synced data before releasing the device and ending the session.
+  Future<void> signOut() async {
+    ref.read(apiAccessProvider).requireWritable();
+    final auth = _auth();
+    await forgetLocalLedger(ref.read(appDatabaseProvider), requireSynced: true);
+    await ref
+        .read(notificationPreferenceProvider.notifier)
+        .releaseDeviceAndSignOut(auth.signOut);
+  }
+
+  /// Sends a code before deleting an account with an older session.
+  Future<String> startReauthentication() => _auth().startReauthentication();
+
+  /// Confirms the account owner's code.
+  Future<void> reauthenticate(String code) => _auth().reauthenticate(code);
+
+  /// Only clear the ledger after the server confirms deletion. Publishing
+  /// sign-out disposes the connection, so cleanup must finish first.
+  Future<void> deleteAccount() {
+    final db = ref.read(appDatabaseProvider);
+    return _auth().deleteAccount(onDeleted: () => forgetLocalLedger(db));
+  }
 
   /// How many groups a guest signing in to an existing account brings along.
   Future<int> groupsToHandOver() async =>

@@ -94,6 +94,54 @@ void main() {
     expect(await db.select(db.members).get(), isEmpty);
   });
 
+  test('a failed first name write rolls back the whole group', () async {
+    final groups = DriftGroupRepository(
+      db,
+      outbox: _RefusingOutbox(db, only: OutboxTarget.profile),
+    );
+    await expectLater(
+      groups.createGroup(
+        name: 'Trip',
+        defaultCurrency: 'INR',
+        creatorDisplayName: 'Ravi',
+        creatorProfileId: testAccountId,
+        saveInitialName: true,
+      ),
+      throwsStateError,
+    );
+    expect(await db.select(db.groups).get(), isEmpty);
+    expect(await db.select(db.members).get(), isEmpty);
+    expect(await db.select(db.profiles).get(), isEmpty);
+    expect(await db.select(db.outbox).get(), isEmpty);
+  });
+
+  test(
+    'naming a creator preserves existing profile fields and a late name',
+    () async {
+      final groups = DriftGroupRepository(db);
+      await db
+          .into(db.profiles)
+          .insert(
+            ProfilesCompanion.insert(
+              id: testAccountId,
+              upiVpa: const Value('saved@bank'),
+            ),
+          );
+      for (final name in ['Ravi', 'Stale form']) {
+        await groups.createGroup(
+          name: 'Trip',
+          defaultCurrency: 'INR',
+          creatorDisplayName: name,
+          creatorProfileId: testAccountId,
+          saveInitialName: true,
+        );
+      }
+      final profile = await db.select(db.profiles).getSingle();
+      expect(profile.displayName, 'Ravi');
+      expect(profile.upiVpa, 'saved@bank');
+    },
+  );
+
   test('a profile cannot be stored without its pending write', () async {
     final profiles = DriftProfileRepository(db, outbox: _RefusingOutbox(db));
     await expectLater(
@@ -177,13 +225,18 @@ void main() {
 }
 
 class _RefusingOutbox extends OutboxQueue {
-  _RefusingOutbox(super.db);
+  _RefusingOutbox(super.db, {this.only});
+
+  final OutboxTarget? only;
 
   @override
   Future<void> enqueueInTransaction(
     OutboxTarget target,
     String targetId,
   ) async {
+    if (only != null && target != only) {
+      return super.enqueueInTransaction(target, targetId);
+    }
     throw StateError('Simulated queue failure');
   }
 }

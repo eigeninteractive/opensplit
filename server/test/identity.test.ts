@@ -259,6 +259,19 @@ describe("the session", () => {
 });
 
 describe("the browser flow to Google", () => {
+  it("returns an unmatched callback to OpenSplit without creating a session", async () => {
+    const response = await workerExports.default.fetch(`${env.APP_ORIGIN}${authBasePath}/callback/google?state=unknown&code=invalid`, {
+      redirect: "manual",
+    });
+
+    expect(response.status).toBe(302);
+    const location = new URL(response.headers.get("location") ?? "");
+    expect(location.origin).toBe(env.APP_ORIGIN);
+    expect(location.pathname).toBe("/app/welcome");
+    expect(location.searchParams.get("error")).toBe("state_mismatch");
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
   it("answers with a Google URL and the state cookie the callback will check", async () => {
     const response = await workerExports.default.fetch(apiUrl("/identity/google/redirect"), {
       method: "POST",

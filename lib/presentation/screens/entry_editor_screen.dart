@@ -42,7 +42,7 @@ class EntryEditorScreen extends ConsumerWidget {
     final ledger = ref.watch(groupLedgerProvider(groupId));
     final entry = entryId == null
         ? null
-        : ref.watch(entryRecordProvider(entryId!)).value;
+        : ledger?.entries.where((entry) => entry.id == entryId).firstOrNull;
     if (ledger != null && ledger.me?.isActive != true) {
       return const GroupUnavailableScreen();
     }
@@ -58,10 +58,15 @@ class EntryEditorScreen extends ConsumerWidget {
         ).showSnackBar(SnackBar(content: Text(error)));
       }
     });
-    final form = ref.watch(provider).value;
+    final formState = ref.watch(provider);
+    final form = formState.value;
 
     if (ledger == null || form == null) {
-      return Scaffold(appBar: AppBar(leading: const BackButton()));
+      return EntryFormLoading(
+        groupId: groupId,
+        entryId: entryId,
+        retryForm: formState.hasError ? () => ref.invalidate(provider) : null,
+      );
     }
     return Actions(
       actions: {

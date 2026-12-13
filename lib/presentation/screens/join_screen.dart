@@ -7,14 +7,17 @@ import 'package:opensplit_api/opensplit_api.dart' as api;
 
 import '../../application/backend_providers.dart';
 import '../../application/ledger_providers.dart';
+import '../../application/local_providers.dart';
 import '../../application/session_providers.dart';
 import '../../application/sync_providers.dart';
 import '../../data/sync/api_client.dart';
 import '../../data/sync/invites.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/identity_choices.dart';
+import '../widgets/ledger_gate.dart';
 import '../widgets/page_body.dart';
 import '../widgets/status_bar_surface.dart';
+import '../widgets/sync_status_notice.dart';
 
 /// The critical path: someone taps a link a friend sent them.
 class JoinScreen extends ConsumerStatefulWidget {
@@ -55,6 +58,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   }
 
   Future<void> _peek() async {
+    if (!mounted) return;
     final invites = ref.read(invitesProvider);
     if (invites == null) {
       setState(() {
@@ -91,7 +95,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   Future<void> _loadPlaces() async {
     final invites = ref.read(invitesProvider);
     if (invites == null || _places != null || _loadingPlaces) return;
-    if (ref.read(accountProvider).value == null) return;
+    if (ref.read(sessionControllerProvider) == null) return;
 
     setState(() => _loadingPlaces = true);
     try {
@@ -127,6 +131,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   Future<void> _spend(
     Future<api.Joined> Function(Invites invites) request,
   ) async {
+    if (!mounted) return;
     final invites = ref.read(invitesProvider);
     if (invites == null) return;
 
@@ -135,31 +140,36 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       _error = null;
     });
     try {
+      // A named invitation can finish sign-in while storage is opening.
+      final account = ref.read(currentAccountIdProvider);
+      final db = await ref.read(ledgerProvider.future);
+      if (!mounted ||
+          db == null ||
+          ref.read(currentAccountIdProvider) != account) {
+        return;
+      }
       final joined = await request(invites);
+      if (!mounted || ref.read(currentAccountIdProvider) != account) return;
       // Pull the group down before showing it, so it is populated on arrival
       // rather than filling in underneath them.
       await ref.read(syncControllerProvider.notifier).syncGroup(joined.groupId);
-      if (mounted) context.go('/g/${joined.groupId}');
+      if (mounted && ref.read(currentAccountIdProvider) == account) {
+        context.go('/g/${joined.groupId}');
+      }
     } on ApiFailure catch (e) {
-      if (mounted) {
-        setState(() {
-          _joining = false;
-          _error = e.message;
-        });
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted && !ref.read(ledgerProvider).hasError) {
+        setState(() => _error = 'Could not join. Please try again.');
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _joining = false;
-          _error = 'Could not join. $e';
-        });
-      }
+    } finally {
+      if (mounted) setState(() => _joining = false);
     }
   }
 
   /// Leaves this account and comes back to the same link.
   Future<void> _switchAccount() async {
-    await ref.read(sessionControllerProvider.notifier).signOut();
+    await ref.read(accountControllerProvider.notifier).signOut();
     if (mounted) {
       setState(() {
         // The list came from the account that is now gone, and the server
@@ -174,19 +184,22 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return StatusBarSurface(
-      child: Scaffold(
-        body: BrandWash(
-          child: PageBody(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 40,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: _body(theme),
+    return LedgerGate(
+      allowSignedOut: true,
+      child: StatusBarSurface(
+        child: Scaffold(
+          body: BrandWash(
+            child: PageBody(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 40,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: _body(theme),
+                  ),
                 ),
               ),
             ),
@@ -320,8 +333,9 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       );
     }
 
-    final account = ref.watch(accountProvider).value;
-    final myName = ref.watch(myProfileProvider).value?.displayName?.trim();
+    final account = ref.watch(sessionControllerProvider);
+    final profile = ref.watch(myProfileProvider).unwrapPrevious();
+    final myName = profile.value?.displayName?.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -341,15 +355,13 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         // for the same reason: the list below is other people's names, and the
         // server will not show it to somebody who has not said who they are.
         if (account == null)
-          IdentityChoices(
-            onSignedIn: () async {
-              // Asked again as somebody: whether they were in this group
-              // before is something only a session can say.
-              await _peek();
-              // Not joined yet, deliberately.
-              if (mounted) setState(() {});
-            },
-          )
+          IdentityChoices(onSignedIn: _peek)
+        else if (profile.hasError && !profile.hasValue)
+          SavedDataError(onRetry: () => ref.invalidate(myProfileProvider))
+        else if (!profile.hasValue)
+          const SavedDataLoading(label: 'Loading your profile')
+        else if (ref.watch(profilePendingProvider))
+          const Text('Checking your profile…')
         else
           _ChoosePlace(
             places: _places,
@@ -524,7 +536,7 @@ class _Claim extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final account = ref.watch(accountProvider).value;
+    final account = ref.watch(sessionControllerProvider);
 
     // Nobody yet. The three ways to become somebody, then the claim happens
     // against whichever one they picked.
@@ -532,7 +544,7 @@ class _Claim extends ConsumerWidget {
       return IdentityChoices(onSignedIn: onJoin);
     }
 
-    final me = ref.watch(myProfileProvider).value;
+    final me = ref.watch(myProfileProvider).unwrapPrevious().value;
     final myName = me?.displayName?.trim() ?? '';
     final who = myName.isEmpty ? account.email ?? 'this device' : myName;
 

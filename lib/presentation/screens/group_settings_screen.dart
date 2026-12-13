@@ -189,7 +189,10 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     if (ledger == null) {
-      return Scaffold(appBar: AppBar(leading: const BackButton()));
+      return Scaffold(
+        appBar: AppBar(leading: const BackButton()),
+        body: GroupLedgerLoading(groupId: widget.groupId),
+      );
     }
 
     if (ledger.me?.isActive != true) return const GroupUnavailableScreen();

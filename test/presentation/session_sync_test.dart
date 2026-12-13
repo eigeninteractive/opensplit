@@ -37,7 +37,7 @@ void main() {
       overrides: [
         authServiceProvider.overrideWithValue(auth),
         // In memory, like every other test here.
-        appDatabaseProvider.overrideWith((ref) {
+        ledgerProvider.overrideWith((ref) {
           ref.watch(currentAccountIdProvider);
           final db = AppDatabase(NativeDatabase.memory());
           databases.add(db);
@@ -91,7 +91,7 @@ void main() {
         // This test is about which account a scheduler belongs to, and the sync
         // itself is already a recording stub below.
         apiClientProvider.overrideWithValue(null),
-        appDatabaseProvider.overrideWith((ref) {
+        ledgerProvider.overrideWith((ref) {
           ref.watch(currentAccountIdProvider);
           final db = AppDatabase(NativeDatabase.memory());
           // Not seeded: this test never creates a group, so it never touches
@@ -162,7 +162,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(preferences),
         authServiceProvider.overrideWithValue(auth),
         networkSignalProvider.overrideWithValue(const _NoNetworkEvents()),
-        appDatabaseProvider.overrideWith((ref) {
+        ledgerProvider.overrideWith((ref) {
           ref.watch(currentAccountIdProvider);
           final db = AppDatabase(NativeDatabase.memory());
           // Not seeded: this test never creates a group, so it never touches

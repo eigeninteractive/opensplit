@@ -1,4 +1,5 @@
 import 'database.dart';
+import '../sync/shared_feeds.dart';
 import '../sync/sync_session.dart';
 
 /// Clears everything this device holds *about people and money*, leaving
@@ -33,5 +34,6 @@ Future<void> forgetLocalLedger(
 
     // Cached display names and handles, keyed by profile id.
     await db.delete(db.profiles).go();
+    await SharedFeeds.resetProfileFeed(db);
   });
 }

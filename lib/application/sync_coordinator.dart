@@ -27,6 +27,10 @@ class SyncStatus {
 
   Object? get error => lastReport?.error;
 
+  /// An empty cache is inconclusive while the first sync is pending.
+  bool get awaitingFirstSync =>
+      enabled && !hasCompletedFullSync && error == null;
+
   /// Whether the last attempt failed because no server could be reached,
   /// which is the ordinary state of an offline device rather than a fault.
   bool get isOffline => isUnreachable(error);
