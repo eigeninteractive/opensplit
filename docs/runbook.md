@@ -188,8 +188,11 @@ service worker. WebKit also exercises the dedicated worker path and retries
 after blocked bootstrap and database scripts.
 
 Before a browser storage release, also try an upgrade from the previous
-bundle at the same test origin. Keep the original browser profile and use
-the Restart prompt. Verify saved groups, Account and an offline edit after
+bundle at the same test origin. Keep the original browser profile. On the
+first upgrade from a worker older than 4.4.3, existing app tabs should reload
+automatically once the browser downloads the release. Check two tabs and
+leave the public site open to verify it stays untouched. Later upgrades
+should wait for Restart. Verify saved groups, Account and an offline edit after
 reload. On an iPhone, check Safari and Chrome with email and Google sign-in,
 an invite link, and a private window. When storage is denied, Retry should
 remain available. Record the iOS version and the storage Details if needed.

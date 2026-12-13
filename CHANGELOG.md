@@ -4,6 +4,11 @@ What changed in each version of the app, newest first. The format is
 [Semantic Versioning](https://semver.org/), and the file is kept by
 [cider](https://pub.dev/packages/cider): see "Versions" in docs/runbook.md.
 
+## [4.4.3] - 2026-12-14
+### Fixed
+- OpenSplit automatically reloads older web sessions once to recover from a blank screen or unresponsive groups on iPhone.
+- The web app checks for missed updates when you return. You can dismiss the Restart prompt with its close button.
+
 ## [4.4.2] - 2026-12-13
 ### Fixed
 - Improved startup and offline reloads in iPhone browsers. If saved data cannot open, OpenSplit now explains how to retry. Interrupted Google sign-ins return to the app.
@@ -220,6 +225,7 @@ What changed in each version of the app, newest first. The format is
 ### Added
 - The first build, to Play internal testing.
 
+[4.4.3]: https://github.com/eigeninteractive/opensplit/compare/v4.4.2...v4.4.3
 [4.4.2]: https://github.com/eigeninteractive/opensplit/compare/v4.4.1...v4.4.2
 [4.4.1]: https://github.com/eigeninteractive/opensplit/compare/v4.4.0...v4.4.1
 [4.4.0]: https://github.com/eigeninteractive/opensplit/compare/v4.3.3...v4.4.0
