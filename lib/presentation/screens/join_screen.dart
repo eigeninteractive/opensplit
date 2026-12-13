@@ -358,6 +358,8 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
           IdentityChoices(onSignedIn: _peek)
         else if (profile.hasError && !profile.hasValue)
           SavedDataError(onRetry: () => ref.invalidate(myProfileProvider))
+        else if (!profile.hasValue)
+          const SavedDataLoading(label: 'Loading your profile')
         else if (ref.watch(profilePendingProvider))
           const Text('Checking your profile…')
         else

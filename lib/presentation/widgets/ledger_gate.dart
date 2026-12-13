@@ -6,9 +6,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../application/local_providers.dart';
 import '../../data/local/ledger_connection.dart';
+import '../launch_hold.dart';
 import 'inline_notice.dart';
 import 'page_body.dart';
-import 'sync_status_notice.dart';
 
 /// Keeps the route in place while its account opens local storage.
 class LedgerGate extends ConsumerWidget {
@@ -99,6 +99,8 @@ class LedgerGate extends ConsumerWidget {
         ),
       );
     }
-    return const Scaffold(body: SavedDataLoading(label: 'Opening saved data'));
+    return const Scaffold(
+      body: LaunchPlaceholder(child: Center(child: Text('Opening saved data'))),
+    );
   }
 }

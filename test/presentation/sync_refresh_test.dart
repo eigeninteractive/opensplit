@@ -209,6 +209,7 @@ void main() {
     // Nothing group-shaped is drawn while the database has not answered: the
     // splash covers that wait, and this marker is what keeps it up.
     expect(find.byType(LaunchPlaceholder, skipOffstage: false), findsOneWidget);
+    expect(find.text('Loading saved groups'), findsNothing);
     expect(find.text('No groups yet'), findsNothing);
     groups.add([_group]);
     await tester.pumpAndSettle();

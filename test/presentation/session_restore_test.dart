@@ -100,6 +100,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(() => tester.runAsync(db.close));
     await seedReferenceData(db);
+    final retry = Completer<AppDatabase>();
     var attempts = 0;
     await tester.pumpWidget(
       ProviderScope(
@@ -109,7 +110,7 @@ void main() {
           apiClientProvider.overrideWithValue(null),
           ledgerProvider.overrideWith((_) async {
             if (++attempts == 1) throw UnsupportedError('private details');
-            return db;
+            return retry.future;
           }),
         ],
         child: const OpenSplitApp(),
@@ -125,6 +126,10 @@ void main() {
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(attempts, 2);
+    expect(find.text('Opening saved data'), findsOneWidget);
+    retry.complete(db);
+    await tester.pumpAndSettle();
+    expect(find.text('Opening saved data'), findsNothing);
     expect(find.text('New group'), findsOneWidget);
     expect(find.text('Continue as guest'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());

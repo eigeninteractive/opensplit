@@ -87,6 +87,8 @@ void main() {
       await _settle(tester);
       await _enterInto(tester, 'Group name', 'Road trip');
       expect(find.text('Your name'), findsNothing);
+      expect(find.text('Loading your profile'), findsNothing);
+      expect(find.text('Checking your profile…'), findsNothing);
       profiles.add(null);
       await _settle(tester);
       expect(find.text('Checking your profile…'), findsOneWidget);

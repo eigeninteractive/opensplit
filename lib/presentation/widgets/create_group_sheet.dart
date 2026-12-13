@@ -117,6 +117,8 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
             ),
             if (failed)
               SavedDataError(onRetry: () => ref.invalidate(myProfileProvider))
+            else if (!profile.hasValue)
+              const SavedDataLoading(label: 'Loading your profile')
             else if (waiting)
               const Padding(
                 padding: EdgeInsets.only(top: 16),

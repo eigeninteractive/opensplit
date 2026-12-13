@@ -90,7 +90,8 @@ void main() {
     expect(find.text('Add the name your groups see'), findsNothing);
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.text('Loading your account'), findsOneWidget);
+    expect(find.text('Loading your account'), findsNothing);
+    expect(find.bySemanticsLabel('Loading your account'), findsOneWidget);
     profile.addError(StateError('read failed'));
     await tester.pump();
     await tester.pump();

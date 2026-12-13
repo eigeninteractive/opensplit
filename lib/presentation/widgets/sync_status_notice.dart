@@ -7,20 +7,16 @@ import '../../application/backend_providers.dart';
 import '../launch_hold.dart';
 import 'inline_notice.dart';
 
-/// Keep the splash during launch. On a later navigation, show what is opening.
+/// Holds the splash at launch without flashing text during local reads.
 class SavedDataLoading extends StatelessWidget {
   const SavedDataLoading({super.key, required this.label});
 
+  /// Describes the pending read to screen readers.
   final String label;
 
   @override
   Widget build(BuildContext context) => LaunchPlaceholder(
-    child: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
-      ),
-    ),
+    child: Semantics(label: label, child: const SizedBox.shrink()),
   );
 }
 
