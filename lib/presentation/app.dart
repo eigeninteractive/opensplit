@@ -111,7 +111,11 @@ class _OpenSplitAppState extends ConsumerState<OpenSplitApp>
       unawaited(db.noticeWritesElsewhere());
     }
     ref.read(syncControllerProvider.notifier).resumed();
-    _offerUpdate();
+    if (kIsWeb) {
+      checkForNewRelease(DateTime.now());
+    } else {
+      unawaited(_offerUpdate());
+    }
   }
 
   @override
@@ -172,9 +176,7 @@ class _OpenSplitAppState extends ConsumerState<OpenSplitApp>
     messenger.showSnackBar(
       SnackBar(
         content: Text(l10n.updateReady),
-        // Until it is acted on or dismissed. A four-second toast for
-        // something that needs a decision is a toast nobody reads.
-        duration: const Duration(days: 1),
+        showCloseIcon: true,
         action: SnackBarAction(label: l10n.restart, onPressed: restart),
       ),
     );

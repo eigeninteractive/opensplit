@@ -96,6 +96,38 @@ void main() {
     },
   );
 
+  test('resume catches up once after a suspended hourly check', () async {
+    final container = web.EventTarget();
+    final registration = web.EventTarget();
+    var checks = 0;
+    registration
+      ..setProperty('installing'.toJS, null)
+      ..setProperty('waiting'.toJS, null)
+      ..setProperty(
+        'update'.toJS,
+        (() {
+          checks++;
+          return Future.value(registration).toJS;
+        }).toJS,
+      );
+    _mockServiceWorkerContainer(container);
+    container
+      ..setProperty('controller'.toJS, JSObject())
+      ..setProperty('ready'.toJS, Future.value(registration).toJS);
+    watchForNewRelease(() => fail('No release was downloaded'));
+    await Future<void>.delayed(Duration.zero);
+
+    final now = DateTime.now();
+    checkForNewRelease(now.add(const Duration(minutes: 5)));
+    expect(checks, 0);
+    checkForNewRelease(now.add(const Duration(hours: 2)));
+    checkForNewRelease(now.add(const Duration(hours: 2, seconds: 5)));
+    expect(checks, 1);
+    registration.setProperty('waiting'.toJS, JSObject());
+    checkForNewRelease(now.add(const Duration(hours: 3)));
+    expect(checks, 1);
+  });
+
   test(
     'the restart offer sees updates already installing at startup',
     () async {

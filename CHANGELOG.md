@@ -7,6 +7,7 @@ What changed in each version of the app, newest first. The format is
 ## [4.4.3] - 2026-12-14
 ### Fixed
 - OpenSplit automatically reloads older web sessions once to recover from a blank screen or unresponsive groups on iPhone.
+- The web app checks for missed updates when you return. You can dismiss the Restart prompt with its close button.
 
 ## [4.4.2] - 2026-12-13
 ### Fixed

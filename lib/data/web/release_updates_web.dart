@@ -14,6 +14,8 @@ const _skipWaiting = 'SKIP_WAITING';
 const _checkEvery = Duration(hours: 1);
 
 web.ServiceWorkerRegistration? _registration;
+Timer? _checkTimer;
+DateTime? _nextCheck;
 
 /// Set once the person has asked to restart, so the switch of worker it causes
 /// reloads this tab rather than offering the same restart again.
@@ -133,9 +135,27 @@ Future<void> _watchRegistration(
   // A browser can start an update before Dart attaches its listener.
   watchInstalling();
   offerIfWaiting();
+  _scheduleCheck(registration, DateTime.now());
+}
 
-  Timer.periodic(_checkEvery, (_) {
-    // Offline, or the server is down: the next tick asks again.
-    registration.update().toDart.ignore();
-  });
+void _scheduleCheck(web.ServiceWorkerRegistration registration, DateTime now) {
+  _nextCheck = now.add(_checkEvery);
+  _checkTimer?.cancel();
+  _checkTimer = Timer(_checkEvery, () => _check(registration, DateTime.now()));
+}
+
+/// Catches up on resume if the browser suspended the hourly timer.
+void checkForNewRelease(DateTime now) {
+  final registration = _registration;
+  final due = _nextCheck;
+  if (registration != null && due != null && !now.isBefore(due)) {
+    _check(registration, now);
+  }
+}
+
+void _check(web.ServiceWorkerRegistration registration, DateTime now) {
+  _scheduleCheck(registration, now);
+  if (registration.installing != null || registration.waiting != null) return;
+  // Offline checks can fail. The next scheduled check will try again.
+  registration.update().toDart.ignore();
 }
