@@ -187,7 +187,8 @@ final class BetterAuthService implements AuthService {
   }
 
   @override
-  Future<void> deleteAccount() async {
+  Future<void> deleteAccount({Future<void> Function()? onDeleted}) async {
+    final accountId = _current?.id;
     try {
       await fetch(client.getAccountApi().deleteAccount());
     } on ApiFailure catch (failure) {
@@ -196,8 +197,12 @@ final class BetterAuthService implements AuthService {
       }
       rethrow;
     }
-    // The session went with the account.
-    await _adopt(null, token: null);
+    try {
+      await onDeleted?.call();
+    } finally {
+      // The server has ended this session even if local cleanup failed.
+      if (_current?.id == accountId) await _adopt(null, token: null);
+    }
   }
 
   @override

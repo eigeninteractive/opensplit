@@ -58,7 +58,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
     if (!(confirmed ?? false)) return;
     try {
-      await ref.read(sessionControllerProvider.notifier).signOut();
+      await ref.read(accountControllerProvider.notifier).signOut();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -71,14 +71,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// Sends a code to the account's own address and asks for it. True once the
   /// session has been replaced with a fresh one.
   Future<bool> _confirmItIsYou() async {
-    final session = ref.read(sessionControllerProvider.notifier);
-    final email = await session.startReauthentication();
+    final controller = ref.read(accountControllerProvider.notifier);
+    final email = await controller.startReauthentication();
     if (!mounted) return false;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) =>
-          _ConfirmItIsYou(email: email, verify: session.reauthenticate),
+          _ConfirmItIsYou(email: email, verify: controller.reauthenticate),
     );
     return confirmed ?? false;
   }
@@ -133,9 +133,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
     setState(() => _deleting = true);
     try {
-      final session = ref.read(sessionControllerProvider.notifier);
+      final controller = ref.read(accountControllerProvider.notifier);
       try {
-        await session.deleteAccount();
+        await controller.deleteAccount();
       } on ReauthenticationRequired {
         // A session lasts a year, so holding one is not proof enough for
         // this. Nothing has been deleted yet.
@@ -143,7 +143,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           if (mounted) setState(() => _deleting = false);
           return;
         }
-        await session.deleteAccount();
+        await controller.deleteAccount();
       }
     } catch (error) {
       if (!mounted) return;

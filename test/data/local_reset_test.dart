@@ -105,6 +105,14 @@ void main() {
         .insert(
           GroupCursorsCompanion.insert(groupId: 'g1', seq: const Value(7)),
         );
+    await db
+        .into(db.feedCursors)
+        .insert(
+          FeedCursorsCompanion.insert(
+            feed: 'profiles',
+            cursor: const Value('9'),
+          ),
+        );
     await OutboxQueue(db).enqueue(OutboxTarget.entry, 'e1');
   }
 
@@ -127,6 +135,7 @@ void main() {
     expect(await db.select(db.profiles).get(), isEmpty);
     expect(await db.select(db.outbox).get(), isEmpty);
     expect(await db.select(db.groupCursors).get(), isEmpty);
+    expect(await db.select(db.feedCursors).get(), isEmpty);
   });
 
   test('reference data survives, because it belongs to no account', () async {

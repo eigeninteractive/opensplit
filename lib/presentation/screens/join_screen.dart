@@ -169,7 +169,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
 
   /// Leaves this account and comes back to the same link.
   Future<void> _switchAccount() async {
-    await ref.read(sessionControllerProvider.notifier).signOut();
+    await ref.read(accountControllerProvider.notifier).signOut();
     if (mounted) {
       setState(() {
         // The list came from the account that is now gone, and the server

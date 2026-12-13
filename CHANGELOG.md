@@ -8,6 +8,7 @@ What changed in each version of the app, newest first. The format is
 ### Fixed
 - Improved startup and offline reloads in iPhone browsers. If saved data cannot open, OpenSplit now explains how to retry. Interrupted Google sign-ins return to the app.
 - New group waits for your saved name during the first sync and keeps your account details intact when creating a group offline.
+- Deleting your account now clears this device’s saved groups and profile before signing you out.
 
 ## [4.4.1] - 2026-12-06
 ### Fixed

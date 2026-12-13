@@ -34,11 +34,16 @@ for (const engine of [webkit, chromium]) {
     await open(page, "");
     await page.getByRole("button", { name: "Continue as guest" }).click();
     await page.getByRole("button", { name: "New group" }).click();
-    await page.getByRole("textbox", { name: /Group name/ }).click();
+    // Flutter gives the DOM input focus before it attaches the editor.
+    // Both fields start with autocorrect off until Flutter configures them.
+    const editing = page.locator('input:focus[autocorrect="on"]');
+    const group = page.getByRole("textbox", { name: /Group name/ });
+    const name = page.getByRole("textbox", { name: "Your name" });
+    await name.waitFor();
+    await group.and(editing).waitFor();
     await page.keyboard.type("Sunday breakfast");
-    await page.getByRole("textbox", { name: "Your name" }).waitFor();
-    await page.keyboard.press("Tab");
-    await page.waitForFunction(() => document.activeElement?.tagName === "INPUT" && (document.activeElement as HTMLInputElement).value === "");
+    await name.focus();
+    await name.and(editing).waitFor();
     await page.keyboard.type("Asha");
     await page.getByRole("button", { name: "Create group" }).click();
     await page.getByRole("button", { name: "Create group" }).waitFor({ state: "detached" });

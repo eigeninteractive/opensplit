@@ -415,7 +415,7 @@ class SyncEngine {
         await (db.update(db.profiles)..where((t) => t.id.equals(id))).write(
           const ProfilesCompanion(version: Value(null)),
         );
-        await shared.resetProfileFeed();
+        await SharedFeeds.resetProfileFeed(db);
     }
   }
 
