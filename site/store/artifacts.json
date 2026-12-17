@@ -391,8 +391,8 @@
     "test/data/server_reference_data.dart": "b291827d21d1ff0bee36bc7ef86e6ff1618f767e20deb1df796ac911bf6e6b9c",
     "test/fixtures/android_wallpaper.dart": "588b5037842a5c6ab2f4842e47b679b6d9de3f16c7f4670c2c125af707633c84",
     "test/harness.dart": "4689f6c277696661d6c44659ad1e6b62eb25e6f3dbd09a852a4be9f1d777c9bb",
-    "tool/screenshots_test.dart": "77e6152c28cf0943fffc508337f8751e87cc0d434065342d53304ff3cc5d0d19",
-    "tool/store_artifacts.dart": "f9b5b7f468c12dce9a23a537c9b475da8b613c4a76f038599f4c8bbc8ca6a57a",
+    "tool/screenshots_test.dart": "3d335d411cfa74f59d76274d3e4265098c69f32b764801e20d37319d9a4674e5",
+    "tool/store_artifacts.dart": "63dec57486430341ff2b9f6b76af7fd86ce02e20ea1c2aa8f02cfde92b9f87f2",
     "tool/store_graphics.py": "9b3a1ea98c57a2148bc7195b69399453651d17419f5bd76c55d869f06d1efa67"
   },
   "outputs": {
@@ -407,6 +407,7 @@
     "fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot-4-add-expense.png": "27251c38c13f90ae93496aac2b2e5ddb39a74c721ec93f96e61e31615c6a3606",
     "fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot-5-insights.png": "4da51f99bb80cb2737d6b6ddb807867a28363090fb097c50581fa68a9f4b424f",
     "site/store/web-app.png": "2780902d53fdc556eb6792e5c13853178ecfe57cf40ee911ffe63db621a886ea",
+    "site/store/upi-balances.png": "a0576d378ad803600b5668fbac854dd1e40f1389e29f4e32231a9d427ec082b6",
     "site/store/og-card.png": "a77da161b2591359a58b5f2190ab5e8a77624ca6e30be054796735e4c972d767",
     "site/store/og-invite.png": "953f6e81003c7f099fe4554bad427120ff9ecfc0fd8bd2b87e6a36c9509998ed",
     "fastlane/metadata/android/en-US/images/featureGraphic.jpg": "b09b25632ebf50c1f46cc57a5e1f13eecf714c2c348c6beaa4dba14992b35f6a",

@@ -8,7 +8,7 @@
 </h1>
 
 <p align="center">
-  Free, open-source expense splitting for Android and the web.<br>
+  <a href="https://opensplit.dev/">OpenSplit</a> is a free, open-source expense splitter for Android and the web.<br>
   Your ledger works offline and shared groups sync when you reconnect.
 </p>
 

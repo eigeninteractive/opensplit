@@ -9,6 +9,15 @@ import 'package:opensplit/presentation/widgets/brand_mark.dart';
 /// Play: the parts nobody on this side of the link ever sees.
 void main() {
   late final String landing;
+  final pages = Directory('site')
+      .listSync()
+      .whereType<File>()
+      .map((file) => file.path)
+      .where((path) => path.endsWith('.html') && path != 'site/404.html');
+
+  String publicPath(String page) => page == 'site/index.html'
+      ? '/'
+      : page.substring('site'.length, page.length - '.html'.length);
 
   setUpAll(() {
     landing = File('site/index.html').readAsStringSync();
@@ -119,34 +128,50 @@ void main() {
     }
   });
 
-  test('the FAQ that search engines read is the one people read', () {
-    // The questions are written twice, once as <details> and once as JSON-LD
-    // for rich results. Malformed JSON is dropped by crawlers without a word,
-    // and a question in only one of the two is an answer the other cannot see.
-    final structured = [
-      for (final match in RegExp(
-        r'<script type="application/ld\+json">(.*?)</script>',
-        dotAll: true,
-      ).allMatches(landing))
-        jsonDecode(match.group(1)!) as Map<String, dynamic>,
-    ];
-    for (final type in ['WebSite', 'SoftwareApplication']) {
-      final data = structured.singleWhere((item) => item['@type'] == type);
-      expect(data['name'], 'OpenSplit');
-      expect(data['url'], 'https://opensplit.dev/');
-    }
-    final faq = structured.singleWhere((data) => data['@type'] == 'FAQPage');
-    final questions = [
-      for (final entry in faq['mainEntity'] as List)
-        (entry as Map<String, dynamic>)['name'],
-    ];
+  test('the site and app identify the same publisher', () {
+    final script = RegExp(
+      r'<script type="application/ld\+json">(.*?)</script>',
+      dotAll: true,
+    ).firstMatch(landing)!;
+    final data = jsonDecode(script.group(1)!) as Map<String, dynamic>;
+    final graph = (data['@graph'] as List).cast<Map<String, dynamic>>();
+    Map<String, dynamic> entity(String type) =>
+        graph.singleWhere((node) => node['@type'] == type);
 
+    final publisher = entity('Organization');
+    final site = entity('WebSite');
+    final app = entity('SoftwareApplication');
+    expect(publisher['name'], 'EigenInteractive');
+    expect(publisher['@id'], isNotEmpty);
+    for (final node in [site, app]) {
+      expect(node['name'], 'OpenSplit');
+      expect(node['url'], 'https://opensplit.dev/');
+      expect(node['publisher'], {'@id': publisher['@id']});
+    }
+    expect(site['alternateName'], 'opensplit.dev');
+    expect(app['@id'], isNotEmpty);
+    expect(site['about'], {'@id': app['@id']});
     expect(
-      questions,
-      RegExp(
-        '<summary>([^<]*)</summary>',
-      ).allMatches(landing).map((match) => match.group(1)).toList(),
+      app['sameAs'],
+      contains('https://github.com/eigeninteractive/opensplit'),
     );
+    expect(app['sameAs'], contains(app['downloadUrl']));
+  });
+
+  test('the guides link to one another and lead into the app', () {
+    const guides = [
+      '/splitwise-alternative',
+      '/trip-expense-splitter',
+      '/split-bills-with-upi',
+    ];
+    for (final path in guides) {
+      expect(landing, contains('href="$path"'));
+      final guide = File('site$path.html').readAsStringSync();
+      expect(guide, contains('href="/app/"'));
+      for (final other in guides.where((link) => link != path)) {
+        expect(guide, contains('href="$other"'));
+      }
+    }
   });
 
   test('the declared dimensions match the file', () {
@@ -178,23 +203,15 @@ void main() {
   });
 
   test('every page carries a description and a canonical', () {
-    for (final page in [
-      'site/index.html',
-      'site/privacy.html',
-      'site/terms.html',
-      'site/delete-account.html',
-      'site/support.html',
-    ]) {
+    for (final page in pages) {
       final html = File(page).readAsStringSync();
       expect(
         html,
         contains('<meta name="description"'),
         reason: '$page has no description for a result snippet to use',
       );
-      final path = page == 'site/index.html'
-          ? ''
-          : page.substring('site/'.length, page.length - '.html'.length);
-      final url = 'https://opensplit.dev/$path';
+      final url = 'https://opensplit.dev${publicPath(page)}';
+      expect(html, isNot(contains('noindex')), reason: page);
       expect(html, contains('rel="canonical" href="$url"'));
       expect(html, contains('property="og:url" content="$url"'));
       expect(html, isNot(contains('opensplit.eigeninteractive.com')));
@@ -264,19 +281,9 @@ void main() {
     ) {
       final url = Uri.parse(match.group(1)!);
       expect(url.origin, 'https://opensplit.dev');
-      return url.path.substring(1);
-    }).toSet();
+      return url.path;
+    });
 
-    expect(listed, {'', 'privacy', 'terms', 'delete-account', 'support'});
-    for (final page in listed.where((page) => page.isNotEmpty)) {
-      // A file and not a directory, because `<name>/index.html` is answered
-      // with a redirect to `<name>/` — and a sitemap that advertises a URL
-      // which redirects is a sitemap arguing with its own canonical tags.
-      expect(
-        File('site/$page.html').existsSync(),
-        isTrue,
-        reason: 'the sitemap advertises /$page, which is not a file',
-      );
-    }
+    expect(listed, unorderedEquals(pages.map(publicPath)));
   });
 }
