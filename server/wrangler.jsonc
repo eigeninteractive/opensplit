@@ -21,21 +21,20 @@
 
   /**
    * The front end from `dart run tool/build_web.dart` (`--site-only` for the
-   * site alone), same origin as the API. Assets are served before the Worker;
-   * `/api/*` runs the Worker first so no emitted file can shadow an endpoint.
-   * `not_found_handling` stays default: `src/app.ts` answers `/app/*` deep links
-   * with the client's document, which neither built-in mode does.
+   * site alone). Assets normally bypass the Worker. Reserve API paths and
+   * serve a final update to service workers installed on the previous host.
+   * Deep links without a matching file reach the fallback in src/app.ts.
    */
   "assets": {
     "directory": "../build/web",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/app/sw.js"]
   },
 
-  // One origin only: the client is local-first, and a second origin would be a silently separate copy of someone's data.
+  // Cloudflare Single Redirects handle the aliases. See docs/runbook.md#domains-and-redirects.
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "opensplit.eigeninteractive.com", "custom_domain": true }],
+  "routes": [{ "pattern": "opensplit.dev", "custom_domain": true }, { "pattern": "opensplit.eigeninteractive.com", "custom_domain": true }],
 
   "durable_objects": {
     "bindings": [{ "name": "GROUP", "class_name": "Group" }, { "name": "FX", "class_name": "Fx" }]
@@ -69,11 +68,11 @@
     ]
   },
 
-  // Better Auth's baseURL and sole trusted origin. Local runs override it in .dev.vars, tests in vitest.config.ts,
+  // Better Auth's base URL and sole trusted origin. Local runs override it in .dev.vars, tests in vitest.config.ts,
   // which is why `cf-typegen` passes `--strict-vars false`: typed as `string`, not as a union of the two origins
   // written here, since an override can be any origin.
   "vars": {
-    "APP_ORIGIN": "https://opensplit.eigeninteractive.com"
+    "APP_ORIGIN": "https://opensplit.dev"
   },
 
   /**

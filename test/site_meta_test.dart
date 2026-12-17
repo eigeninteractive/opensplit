@@ -130,6 +130,11 @@ void main() {
       ).allMatches(landing))
         jsonDecode(match.group(1)!) as Map<String, dynamic>,
     ];
+    for (final type in ['WebSite', 'SoftwareApplication']) {
+      final data = structured.singleWhere((item) => item['@type'] == type);
+      expect(data['name'], 'OpenSplit');
+      expect(data['url'], 'https://opensplit.dev/');
+    }
     final faq = structured.singleWhere((data) => data['@type'] == 'FAQPage');
     final questions = [
       for (final entry in faq['mainEntity'] as List)
@@ -186,13 +191,13 @@ void main() {
         contains('<meta name="description"'),
         reason: '$page has no description for a result snippet to use',
       );
-      expect(
-        html,
-        contains('rel="canonical"'),
-        reason:
-            '$page has no canonical, and every one of these is reachable '
-            'with and without a trailing slash',
-      );
+      final path = page == 'site/index.html'
+          ? ''
+          : page.substring('site/'.length, page.length - '.html'.length);
+      final url = 'https://opensplit.dev/$path';
+      expect(html, contains('rel="canonical" href="$url"'));
+      expect(html, contains('property="og:url" content="$url"'));
+      expect(html, isNot(contains('opensplit.eigeninteractive.com')));
     }
   });
 
@@ -249,10 +254,18 @@ void main() {
   });
 
   test('the sitemap lists exactly the pages that exist', () {
+    expect(
+      File('site/robots.txt').readAsStringSync(),
+      contains('Sitemap: https://opensplit.dev/sitemap.xml'),
+    );
     final sitemap = File('site/sitemap.xml').readAsStringSync();
-    final listed = RegExp(
-      r'<loc>https://opensplit\.eigeninteractive\.com/([^<]*)</loc>',
-    ).allMatches(sitemap).map((match) => match.group(1)!).toSet();
+    final listed = RegExp(r'<loc>([^<]*)</loc>').allMatches(sitemap).map((
+      match,
+    ) {
+      final url = Uri.parse(match.group(1)!);
+      expect(url.origin, 'https://opensplit.dev');
+      return url.path.substring(1);
+    }).toSet();
 
     expect(listed, {'', 'privacy', 'terms', 'delete-account', 'support'});
     for (final page in listed.where((page) => page.isNotEmpty)) {

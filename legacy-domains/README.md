@@ -3,7 +3,7 @@
 `opensplit.web.app` and `opensplit-app.web.app`, and the `.firebaseapp.com`
 twin of each, are Firebase Hosting sites in the `opensplit-app` project, where
 earlier builds were served. They stay, as permanent (301) redirects to
-`https://opensplit.eigeninteractive.com`, keeping the path and the query
+`https://opensplit.dev`, keeping the path and the query
 string: an old link to `/app/join/…` lands on the same page at the new
 address.
 
@@ -12,8 +12,8 @@ requires the directory; redirects are applied before any file would be
 looked up. The root has its own rule because the catch-all regex does not
 match an empty path.
 
-Deployed by hand, once; nothing in CI touches it. Redeploy only if this file's
-neighbours change:
+Deploy by hand after the [Cloudflare redirects](../docs/runbook.md#domains-and-redirects) are working.
+CI does not deploy these sites.
 
 ```sh
 cd legacy-domains
@@ -24,7 +24,7 @@ pnpm dlx firebase-tools@15.26.0 deploy --only hosting --project opensplit-app
 repository is remembered per machine and outranks `.firebaserc`, so a stale
 alias would otherwise decide where this goes.
 
-Before a deploy, the Hosting emulator shows exactly what each site will do:
+Use the Hosting emulator for a basic check before deployment.
 
 ```sh
 pnpm dlx firebase-tools@15.26.0 emulators:exec --only hosting --project opensplit-app \
@@ -34,4 +34,7 @@ pnpm dlx firebase-tools@15.26.0 emulators:exec --only hosting --project openspli
 Android App Links: builds that claimed `opensplit.web.app` can no longer
 verify it, because Android does not follow redirects for
 `/.well-known/assetlinks.json`. Their links open in the browser instead and
-arrive here by the redirect. Current builds claim this domain.
+arrive at `opensplit.dev` by the redirect. Current builds claim only `opensplit.dev`.
+
+Check encoded query values on the live sites too. The 15.26.0 emulator
+double-encodes `%2F` in a query value that deployed Hosting preserves.

@@ -30,4 +30,11 @@ if (unset.length > 0) {
   console.error(`wrangler.jsonc still names placeholder resources for ${unset.join(", ")}. Create them and commit their ids; see "Production setup, once", step 1, in docs/runbook.md.`);
   process.exit(1);
 }
+
+// A stale production environment would keep minting legacy Android invites
+// and could pass a health check against the old API after the move.
+const origin = new URL(config.vars.APP_ORIGIN);
+if (process.env.API_BASE_URL !== origin.origin || process.env.LINK_HOST !== origin.host) {
+  throw new Error(`Set production API_BASE_URL to ${origin.origin} and LINK_HOST to ${origin.host} before deploying.`);
+}
 console.log(`Deploying to real resources: ${bindings.map((binding) => binding.binding).join(", ")}.`);

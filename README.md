@@ -20,7 +20,7 @@
   <a href="https://github.com/eigeninteractive/opensplit/releases/latest">
     <img src="docs/brand/github-releases-badge.svg" alt="Download APK from GitHub Releases" height="60">
   </a>
-  <a href="https://opensplit.eigeninteractive.com/app">
+  <a href="https://opensplit.dev/app/">
     <img src="docs/brand/open-web-app.svg" alt="Open the web app" height="60">
   </a>
 </p>
@@ -83,8 +83,8 @@ Voluntary contributions fund development, maintenance and hosting.
   </a>
 </p>
 
-[Compare payment options](https://opensplit.eigeninteractive.com/support) ·
-[Supporter acknowledgments](https://opensplit.eigeninteractive.com/support#supporters)
+[Compare payment options](https://opensplit.dev/support) ·
+[Supporter acknowledgments](https://opensplit.dev/support#supporters)
 
 ## Get involved
 

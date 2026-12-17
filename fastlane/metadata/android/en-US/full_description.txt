@@ -26,6 +26,6 @@ Use OpenSplit on your Android phone or in your browser. Sign in with the same ac
 OPEN SOURCE, WITH PRIVACY BUILT IN
 OpenSplit is open source under the AGPL-3.0 licence. There are no analytics SDKs, no ads and no sale of your data. The server stores the records needed to sync shared groups, while balances are calculated on your device.
 
-Try the web app: https://opensplit.eigeninteractive.com/app
+Try the web app: https://opensplit.dev/app/
 Read the source and report issues: https://github.com/eigeninteractive/opensplit
-Get help: hello@eigeninteractive.com
+Get help: hello@opensplit.dev

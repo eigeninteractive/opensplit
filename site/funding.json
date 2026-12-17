@@ -1,14 +1,14 @@
 {
   "$schema": "https://fundingjson.org/schema/v1.1.0.json",
-  "version": "2026-11-28",
+  "version": "2026-12-17",
   "entity": {
     "type": "individual",
     "role": "maintainer",
     "name": "Seenu K",
-    "email": "hello@eigeninteractive.com",
+    "email": "hello@opensplit.dev",
     "description": "India-based maintainer of OpenSplit, working under EigenInteractive, a brand of the sole proprietorship Seenu K Labs. Funding is earmarked for OpenSplit, including maintainer time.",
     "webpageUrl": {
-      "url": "https://opensplit.eigeninteractive.com/support"
+      "url": "https://opensplit.dev/support"
     }
   },
   "projects": [
@@ -17,7 +17,7 @@
       "name": "OpenSplit",
       "description": "A local-first expense splitter available on Google Play and the web, with offline expense recording, balances kept separately by currency and CSV export. Functionality remains free, with no ads, analytics SDKs or data sale. The backend depends on Cloudflare and currently has no self-hosting path.",
       "webpageUrl": {
-        "url": "https://opensplit.eigeninteractive.com/"
+        "url": "https://opensplit.dev/"
       },
       "repositoryUrl": {
         "url": "https://github.com/eigeninteractive/opensplit",

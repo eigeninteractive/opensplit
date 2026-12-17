@@ -1,6 +1,6 @@
 # The backend
 
-One Worker on one origin serves the static site, the Flutter client and the
+One Worker at `https://opensplit.dev` serves the static site, the Flutter client and the
 API. Behind it: one Durable Object per group, a single Durable Object for
 exchange rates, a D1 database for the handful of facts that are genuinely
 cross-group, and a KV namespace for things that are derived and rebuildable.
@@ -433,10 +433,12 @@ migration; they cannot erase history belonging to an account.
 
 ## Serving
 
-Static assets are served ahead of the Worker script, so a request for
-`main.dart.js` never invokes it. `run_worker_first` is set for `/api/*` only, so
-an API call is never an asset lookup that misses first — and no file the web
-build emits can shadow an endpoint.
+Cloudflare Single Redirects send alias traffic to `opensplit.dev` before
+asset routing. Only the primary host and `opensplit.eigeninteractive.com`
+are Worker custom domains. The previous host keeps just `/api/*` for
+installed Android builds and `/app/sw.js` to retire cached web installations.
+Both paths run the Worker first. Other static files bypass Worker code.
+See the [runbook](runbook.md#domains-and-redirects) for the zone rules.
 
 A path under `/app` that matches no asset is answered by the Worker with the
 client's own document, by hand. None of the platform's three `not_found_handling`

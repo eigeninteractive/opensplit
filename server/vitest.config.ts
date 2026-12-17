@@ -38,12 +38,12 @@ export default defineConfig({
         // Per-file storage, so no suite sees another's rows.
         isolatedStorage: true,
 
-        // Three stand-in pages for the three branches of the asset fallback. Restates the deployed
+        // Stand-ins for the static pages and service worker. Restates the deployed
         // `binding` and `run_worker_first`, because this block replaces wrangler.jsonc's.
         assets: {
           directory: path.join(import.meta.dirname, "test/fixtures/assets"),
           binding: "ASSETS",
-          run_worker_first: ["/api/*"],
+          run_worker_first: ["/api/*", "/app/sw.js"],
         },
 
         // Every outbound request fails unless answered here.

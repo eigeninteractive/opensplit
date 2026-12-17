@@ -1,3 +1,4 @@
+import { primaryOrigin as SITE } from "../domains";
 import type { EmailMessage } from "./sender";
 
 /**
@@ -12,9 +13,6 @@ import type { EmailMessage } from "./sender";
  * Light only, declared so: the lockup is drawn on the card's surface, and a client inverting the
  * card around it would leave it a pale rectangle.
  */
-
-/** Where the email's image and links point: the production site, wherever the message is sent from. */
-const SITE = "https://opensplit.eigeninteractive.com";
 
 /** The site's tokens, as named there. */
 const PAPER = "#fbf8ff";
@@ -75,7 +73,7 @@ function html(code: string): string {
 </td></tr>
 <tr><td style="padding:24px 8px 0;font-size:13px;line-height:1.6;color:${MUTED};text-align:center">
 Free, open-source expense splitting for Android and the web.<br>
-<a href="${SITE}" style="${link}">opensplit.eigeninteractive.com</a> · <a href="${SITE}/privacy" style="${link}">Privacy</a> · <a href="https://github.com/eigeninteractive/opensplit" style="${link}">Source code</a>
+<a href="${SITE}" style="${link}">opensplit.dev</a> · <a href="${SITE}/privacy" style="${link}">Privacy</a> · <a href="https://github.com/eigeninteractive/opensplit" style="${link}">Source code</a>
 </td></tr>
 </table>
 </td></tr>

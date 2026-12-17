@@ -6,12 +6,12 @@
       "redirects": [
         {
           "source": "/",
-          "destination": "https://opensplit.eigeninteractive.com/",
+          "destination": "https://opensplit.dev/",
           "type": 301
         },
         {
           "regex": "^/(.+)$",
-          "destination": "https://opensplit.eigeninteractive.com/:1",
+          "destination": "https://opensplit.dev/:1",
           "type": 301
         }
       ]
@@ -22,12 +22,12 @@
       "redirects": [
         {
           "source": "/",
-          "destination": "https://opensplit.eigeninteractive.com/",
+          "destination": "https://opensplit.dev/",
           "type": 301
         },
         {
           "regex": "^/(.+)$",
-          "destination": "https://opensplit.eigeninteractive.com/:1",
+          "destination": "https://opensplit.dev/:1",
           "type": 301
         }
       ]

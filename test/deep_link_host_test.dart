@@ -16,28 +16,23 @@ void main() {
     ).readAsStringSync();
   });
 
-  test('is opensplit.eigeninteractive.com', () {
+  test('new invites use opensplit.dev', () {
     // Stated outright rather than derived, because this is the commitment
     // itself: the domain is part of the product's contract with links that
     // already exist, not a configuration detail.
-    expect(linkHost, 'opensplit.eigeninteractive.com');
+    expect(linkHost, 'opensplit.dev');
+    expect(
+      joinUrl(linkOrigin, 'abc_1-X'),
+      'https://opensplit.dev/app/join/abc_1-X',
+    );
   });
 
-  test('is the only host Android claims', () {
+  test('Android claims only the primary invite host', () {
     final hosts = RegExp(
       r'android:host="([^"]+)"',
     ).allMatches(manifest).map((m) => m.group(1)).toList();
 
-    // More than one is not a bug in itself — it is a promise to serve
-    // assetlinks.json from each of them, matching the signing key, for as long
-    // as any link naming them survives.
-    expect(
-      hosts,
-      [linkHost],
-      reason:
-          'the App Links filter must claim exactly linkHost, and nothing '
-          'else — see the domain section in README.md',
-    );
+    expect(hosts, [linkHost]);
   });
 
   test('is verified rather than merely listed', () {
@@ -155,7 +150,7 @@ void _legalPages() {
       );
       expect(
         page,
-        contains('hello@eigeninteractive.com'),
+        contains('hello@opensplit.dev'),
         reason:
             'site/$name.html has no contact address, which Play requires a '
             'privacy policy to carry',

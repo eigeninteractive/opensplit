@@ -73,9 +73,12 @@ jobs:
       # exists, so a deploy to the committed placeholders would succeed, pass
       # the health check below (which touches neither D1 nor KV), and fail on
       # the first real request.
-      - name: Refuse to deploy to placeholder resources
+      - name: Check deployment resources and production URLs
         if: github.event_name == 'push' || inputs.deploy
         working-directory: server
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          LINK_HOST: ${{ vars.LINK_HOST }}
         run: |
           pnpm install --frozen-lockfile
           pnpm check:deploy-config
@@ -242,7 +245,7 @@ jobs:
       # web tabs and installed Android builds can still use an older contract;
       # API retirement and client update handling must account for those.
       #
-      # The Worker, the D1 database, the KV namespace and the custom domain all
+      # The Worker, the D1 database, the KV namespace and both custom domains
       # have to exist already; see docs/runbook.md. Creating them is
       # not something a push to main should be able to do.
       #
@@ -269,22 +272,18 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm exec wrangler deploy --env=""
-      - name: Check the deployment is answering
+      - name: Verify opensplit.dev before Play submission
         if: github.event_name == 'push' || inputs.deploy
-        env:
-          LINK_HOST: ${{ vars.LINK_HOST }}
+        working-directory: server
         run: |
-          # Deploys are eventually consistent across the edge, so this retries
-          # rather than asserting once. A release that uploaded and then does
-          # not answer is worth failing the run over.
+          # Allow time for deployment to propagate across the edge.
           for attempt in $(seq 1 30); do
-            if curl -sf "https://${LINK_HOST:?Link host is missing}/api/health" \
-              | grep -q '"service":"opensplit"'; then
+            if node scripts/check-domains.ts; then
               exit 0
             fi
             sleep 4
           done
-          echo "The deployed Worker did not answer /api/health." >&2
+          echo "The opensplit.dev checks failed." >&2
           exit 1
       - name: Authenticate to Google Play (keyless)
         if: (steps.build.outputs.app_release == 'true' || steps.listing.outputs.changed == 'true') && (github.event_name == 'push' || inputs.deploy)

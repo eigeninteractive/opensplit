@@ -1,20 +1,9 @@
 # App Links verification
 
-`assetlinks.json` must be served as `application/json`, over HTTPS, with no
-redirect, from every host the app claims. There is exactly one:
-
-- `https://opensplit.eigeninteractive.com/.well-known/assetlinks.json`
-
-Android fetches it once per host in the App Links intent filter and decides per
-host, which is the reason to claim as few as possible: a host listed there is a
-promise to serve this file, from that host, matching the signing key, for as
-long as any link naming it is still in someone's chat history.
-
-A vanity domain pointed here later should redirect to
-`opensplit.eigeninteractive.com` rather than be added as a second host. A
-redirect needs no `assetlinks.json` of its own and cannot drift out of step with
-this one. `test/deep_link_host_test.dart` is what keeps the manifest and
-`linkHost` from drifting apart.
+OpenSplit claims only `opensplit.dev`. Serve
+`https://opensplit.dev/.well-known/assetlinks.json` directly over HTTPS
+as `application/json`. Invites shared on other domains redirect to the same
+path and may open in the browser. See `test/deep_link_host_test.dart`.
 
 ## The fingerprint list is not optional reading
 
@@ -56,7 +45,7 @@ adb shell pm verify-app-links --re-verify com.eigeninteractive.opensplit
 adb shell pm get-app-links com.eigeninteractive.opensplit
 ```
 
-The second command must report `verified` for the domain. Anything else — and
+The second command must report `verified` for `opensplit.dev`. Anything else — and
 it fails quietly, with no error anywhere in the app — means links will not open
 natively.
 
@@ -74,8 +63,7 @@ keeps this file clear of the fallback: it lives at the host root, alongside the
 landing page and the policy pages, and nothing there is reachable by a rule
 scoped to `/app`.
 
-Three things have to be true of this file and none of them is checked anywhere
-that fails loudly:
+Check all three properties after deployment.
 
 - **It has to be uploaded.** `wrangler deploy` uploads the whole assets
   directory including dotfiles, and `tool/build_web.dart` copies `site/` — also
@@ -84,13 +72,12 @@ that fails loudly:
   `.well-known` at all, and nothing says so.
 - **It has to be `application/json`.** Wrangler infers the type from the
   extension, so `.json` is enough and there is no rule for it in `_headers`.
-- **It must not redirect.** Nothing serves it but the asset router, and the
-  trailing-slash handling only applies to HTML.
+- **It must not redirect.** Serve it directly as a static asset.
 
 Check it is there before believing a deploy:
 
 ```bash
-curl -sI https://opensplit.eigeninteractive.com/.well-known/assetlinks.json
+curl -sI https://opensplit.dev/.well-known/assetlinks.json
 ```
 
 ## Funding manifest provenance
@@ -100,6 +87,6 @@ per line. `tool/build_web.dart` copies it with the rest of this directory.
 The repository has a matching `.well-known/funding-manifest-urls` file,
 referenced from `site/funding.json` to establish repository provenance.
 
-The canonical manifest is `https://opensplit.eigeninteractive.com/funding.json`.
+The canonical manifest is `https://opensplit.dev/funding.json`.
 Verify both files at their published locations after deployment; local files
 and schema validation alone do not establish public provenance.
