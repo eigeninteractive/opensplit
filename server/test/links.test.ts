@@ -308,9 +308,6 @@ describe("a pasted link's preview", () => {
     const preview = await json<LinkPreview>(await call(`/links/${forwarded.link.token}`, null));
     expect(preview.inviterName).toBeNull();
     const path = `/app/join/${forwarded.link.token}?from=chat`;
-    const moved = await workerExports.default.fetch(`https://opensplit.eigeninteractive.com${path}`, { redirect: "manual" });
-    expect(moved.status).toBe(301);
-    expect(moved.headers.get("location")).toBe(`https://opensplit.dev${path}`);
     const body = await (await workerExports.default.fetch(`https://opensplit.dev${path}`)).text();
     expect(body).toContain(`content="https://opensplit.dev/app/join/${link.token}"`);
     expect(body).toContain('property="og:title" content="Join Goa trip on OpenSplit"');

@@ -361,9 +361,9 @@ secret_.
 Check each custom hostname in `server/wrangler.jsonc` for conflicting DNS
 records before attaching it. Preserve mail, verification and unrelated records.
 
-The first deploy is by hand, because it creates the Worker, its two cron
-triggers and custom domains, which need more permission than the CI token
-has; `wrangler login` has it. The secrets go in with it (step 6), from a file
+The first deploy is by hand. It creates the Worker, its two cron triggers
+and custom domains. Creating or changing those domains needs Workers Routes
+Write on the affected zones. The secrets go in with it (step 6), from a file
 outside the repository that only you can read and that is deleted straight
 after.
 
@@ -389,11 +389,11 @@ In _Settings → Environments → `production`_:
 
 **Secrets**
 
-| Secret                                                                             | Where from                                                                                                                                                                                                   |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `CLOUDFLARE_API_TOKEN`                                                             | _My Profile → API Tokens → Create Token_, from the **Edit Cloudflare Workers** template, plus _Account → D1 → Edit_ (the release applies migrations), scoped to this account and the three zones from step 0 |
-| `CLOUDFLARE_ACCOUNT_ID`                                                            | _Workers & Pages → Overview_, in the right-hand column                                                                                                                                                       |
-| `ANDROID_UPLOAD_KEYSTORE_BASE64`, `_STORE_PASSWORD`, `_KEY_ALIAS`, `_KEY_PASSWORD` | the upload keystore, base64-encoded, and its passwords and alias                                                                                                                                             |
+| Secret                                                                             | Where from                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`                                                             | _My Profile → API Tokens → Create Token_, from the **Edit Cloudflare Workers** template, plus _Account → D1 → Edit_ (the release applies migrations), scoped to the Worker account. See [domain permissions](domain-migration.md#deployment-token) |
+| `CLOUDFLARE_ACCOUNT_ID`                                                            | _Workers & Pages → Overview_, in the right-hand column                                                                                                                                                                                             |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64`, `_STORE_PASSWORD`, `_KEY_ALIAS`, `_KEY_PASSWORD` | the upload keystore, base64-encoded, and its passwords and alias                                                                                                                                                                                   |
 
 **Variables.** They become `env/app.json` at build time and are all public:
 
@@ -437,7 +437,7 @@ A push to `main` runs `.github/workflows/release.yml`:
    are packaged independently, even without an app version bump.
 5. `wrangler d1 migrations apply opensplit --remote`: whatever is pending.
 6. `wrangler deploy`: the script and the bundle, together, as one version.
-7. Production health, redirect and App Links checks, then any pending Play
+7. Primary site health, invite and App Links checks, then any pending Play
    upload. An app release goes to production with status `completed` and its release notes. Changed listing
    content accompanies the bundle, or uses a listing-only upload if there is
    no app release. Unchanged listing text and artwork are not resubmitted.
@@ -867,9 +867,9 @@ pnpm exec wrangler d1 execute opensplit --remote \
 
 ## Android App Links
 
-Android claims the app paths on `opensplit.dev` and
-`opensplit.eigeninteractive.com`. Both must serve
-`/.well-known/assetlinks.json` directly. Check both on a signed install.
+Android claims only the app paths on `opensplit.dev`. That host must serve
+`/.well-known/assetlinks.json` directly. Check it on a signed install.
+Old invites redirect to the same path and can stay in the browser.
 
 ```sh
 adb shell pm verify-app-links --re-verify com.eigeninteractive.opensplit
@@ -950,9 +950,8 @@ APK can use the debug key for testing on your phone.
 Follow the [domain migration checklist](domain-migration.md) for the
 `opensplit.dev` cutover. Keep the previous hostname bound to this Worker.
 All web sessions redirect to the new site. The previous host still handles
-Android API requests and App Links verification, and serves a final update
-at `/app/sw.js` that unregisters the old offline worker. A blanket redirect
-would break these exceptions.
+Android API requests and serves a final update at `/app/sw.js` that unregisters
+the old offline worker. A blanket redirect would break these exceptions.
 
 `opensplit.web.app` and `opensplit-app.web.app` are Firebase Hosting sites that
 301 to this domain, path and query intact, for the links and App Links that

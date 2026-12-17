@@ -1,5 +1,4 @@
 import { app } from "./app";
-import { domainResponse } from "./domains";
 import { housekeeping, refreshRates } from "./scheduled";
 
 export { Fx } from "./do/fx/index";
@@ -11,17 +10,7 @@ export { Group } from "./do/group";
  * load under Node.
  */
 export default {
-  async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    const response = domainResponse(request, url);
-    if (response) return response;
-
-    if (url.pathname.startsWith("/api/")) return app.fetch(request, env, ctx);
-
-    const asset = await env.ASSETS.fetch(request);
-    if (asset.status !== 404) return asset;
-    return app.fetch(request, env, ctx);
-  },
+  fetch: app.fetch,
 
   // `waitUntil`, or the runtime cancels the work when the handler returns.
   async scheduled(controller, env, ctx): Promise<void> {

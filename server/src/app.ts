@@ -8,6 +8,7 @@ import { ledgerRoutes } from "./api/ledger";
 import { referenceRoutes } from "./api/reference";
 import { unavailableApi } from "./api/routing";
 import { type AppEnv, services } from "./context";
+import { previousOrigin, retireWorker } from "./domains";
 import { identityRoutes } from "./identity/routes";
 import { joinToken, withLinkPreview } from "./link-preview";
 import { openApiDocument } from "./openapi";
@@ -71,6 +72,16 @@ app.route(apiBasePath, api);
 app.get("/api/openapi.json", (c) => c.json(api.getOpenAPIDocument(openApiDocument)));
 
 app.all("/api/*", (c) => unavailableApi(c));
+
+// Both domains use this path. Only the old installation should unregister.
+app.get("/app/sw.js", async (c) => {
+  if (new URL(c.req.url).origin !== previousOrigin) return c.env.ASSETS.fetch(c.req.raw);
+  return c.body(retireWorker, 200, {
+    "Content-Type": "text/javascript; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Cross-Origin-Embedder-Policy": "require-corp",
+  });
+});
 
 /**
  * No asset matched. A path under `/app` is a client deep link such as

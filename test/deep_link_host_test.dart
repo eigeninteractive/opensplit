@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:opensplit/config.dart';
 import 'package:opensplit/data/sync/invites.dart';
 
-/// The hosts this app claims.
+/// The one host this app claims.
 void main() {
   group('legal pages', _legalPages);
   late final String manifest;
@@ -27,12 +27,12 @@ void main() {
     );
   });
 
-  test('Android claims the primary and previous invite hosts', () {
+  test('Android claims only the primary invite host', () {
     final hosts = RegExp(
       r'android:host="([^"]+)"',
     ).allMatches(manifest).map((m) => m.group(1)).toList();
 
-    expect(hosts, [linkHost, 'opensplit.eigeninteractive.com']);
+    expect(hosts, [linkHost]);
   });
 
   test('is verified rather than merely listed', () {

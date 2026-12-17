@@ -433,13 +433,12 @@ migration; they cannot erase history belonging to an account.
 
 ## Serving
 
-The Worker checks the host before looking up assets. Otherwise the same
-static pages and Flutter bundle would be served on every custom domain.
-`src/domains.ts` handles permanent redirects and the exceptions needed by
-older clients. API requests bypass asset lookup. Other requests use the
-`ASSETS` binding, retaining Cloudflare's HTML routing and `_headers` rules.
-This counts static requests toward the Worker request allowance. See the
-[domain migration](domain-migration.md) for monitoring and recovery.
+Cloudflare Single Redirects send alias traffic to `opensplit.dev` before
+asset routing. Only the primary host and `opensplit.eigeninteractive.com`
+are Worker custom domains. The previous host keeps just `/api/*` for
+installed Android builds and `/app/sw.js` to retire cached web installations.
+Both paths run the Worker first. Other static files bypass Worker code.
+See the [domain migration checklist](domain-migration.md) for the zone rules.
 
 A path under `/app` that matches no asset is answered by the Worker with the
 client's own document, by hand. None of the platform's three `not_found_handling`

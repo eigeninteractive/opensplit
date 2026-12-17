@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { test } from "node:test";
 import { chromium, type Page, webkit } from "playwright";
 
-import { domainResponse, primaryOrigin } from "../src/domains.ts";
+import { retireWorker } from "../src/domains.ts";
 
 const origin = `http://127.0.0.1:${process.env.PORT ?? 8787}`;
 
@@ -81,18 +81,14 @@ for (const engine of [webkit, chromium]) {
   test(`${engine.name()} follows the old site's redirect even with a precached app`, { timeout: 60000 }, async (t) => {
     const release = await (await fetch(`${origin}/app/sw.js`)).text();
     let moved = false;
-    const server = createServer(async (request, res) => {
-      if (moved) {
-        const url = new URL(`https://opensplit.eigeninteractive.com${request.url}`);
-        const response = domainResponse(new Request(url), url);
-        assert.ok(response);
-        const location = response.headers.get("Location");
-        if (location) response.headers.set("Location", location.replace(primaryOrigin, origin));
-        res.writeHead(response.status, Object.fromEntries(response.headers));
-        res.end(await response.text());
-      } else if (request.url === "/app/sw.js") {
+    const server = createServer((request, res) => {
+      if (request.url === "/app/sw.js") {
         res.writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-store" });
-        res.end(release);
+        res.end(moved ? retireWorker : release);
+      } else if (moved) {
+        // Simulate the zone's Single Redirect after the cutover.
+        res.writeHead(301, { Location: origin + request.url });
+        res.end();
       } else {
         res.writeHead(200, { "Content-Type": "text/html" });
         res.end("<title>Previous session</title>");

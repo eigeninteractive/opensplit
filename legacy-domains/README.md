@@ -34,8 +34,7 @@ pnpm dlx firebase-tools@15.26.0 emulators:exec --only hosting --project openspli
 Android App Links: builds that claimed `opensplit.web.app` can no longer
 verify it, because Android does not follow redirects for
 `/.well-known/assetlinks.json`. Their links open in the browser instead and
-arrive at `opensplit.dev` by the redirect. Current builds claim the new
-domain and the previous EigenInteractive subdomain.
+arrive at `opensplit.dev` by the redirect. Current builds claim only `opensplit.dev`.
 
 Check encoded query values on the live sites too. The 15.26.0 emulator
 double-encodes `%2F` in a query value that deployed Hosting preserves.

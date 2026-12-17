@@ -1,15 +1,9 @@
 # App Links verification
 
-`assetlinks.json` must be served as `application/json`, over HTTPS, with no
-redirect, from every host the app claims. OpenSplit claims two hosts.
-
-- `https://opensplit.dev/.well-known/assetlinks.json`
-- `https://opensplit.eigeninteractive.com/.well-known/assetlinks.json`
-
-The same file verifies both new and previously shared invites. The Worker
-exempts the old verification URL from the permanent redirect. Keep `.in`,
-`www` and the Firebase hosts as redirects only. See
-`test/deep_link_host_test.dart` and `server/test/domains.test.ts`.
+OpenSplit claims only `opensplit.dev`. Serve
+`https://opensplit.dev/.well-known/assetlinks.json` directly over HTTPS
+as `application/json`. Invites shared on other domains redirect to the same
+path and may open in the browser. See `test/deep_link_host_test.dart`.
 
 ## The fingerprint list is not optional reading
 
@@ -51,7 +45,7 @@ adb shell pm verify-app-links --re-verify com.eigeninteractive.opensplit
 adb shell pm get-app-links com.eigeninteractive.opensplit
 ```
 
-The second command must report `verified` for both domains. Anything else — and
+The second command must report `verified` for `opensplit.dev`. Anything else — and
 it fails quietly, with no error anywhere in the app — means links will not open
 natively.
 
@@ -78,13 +72,12 @@ Check all three properties after deployment.
   `.well-known` at all, and nothing says so.
 - **It has to be `application/json`.** Wrangler infers the type from the
   extension, so `.json` is enough and there is no rule for it in `_headers`.
-- **It must not redirect.** The Worker passes both URLs through to the asset router.
+- **It must not redirect.** Serve it directly as a static asset.
 
 Check it is there before believing a deploy:
 
 ```bash
 curl -sI https://opensplit.dev/.well-known/assetlinks.json
-curl -sI https://opensplit.eigeninteractive.com/.well-known/assetlinks.json
 ```
 
 ## Funding manifest provenance

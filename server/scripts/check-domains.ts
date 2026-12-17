@@ -14,12 +14,15 @@ async function direct(url: string) {
   return response;
 }
 
-async function checkClient(host: string) {
+async function checkHealth(host: string) {
   const health = await direct(`${host}/api/health`);
   assert.equal(((await health.json()) as { service: string }).service, "opensplit");
-  const file = await direct(host + assetLinks);
+}
+
+async function checkAppLinks() {
+  const file = await direct(primary + assetLinks);
   assert.match(file.headers.get("content-type") ?? "", /^application\/json\b/i);
-  assert.deepEqual(await file.json(), expected, `Unexpected App Links at ${host}`);
+  assert.deepEqual(await file.json(), expected, "Unexpected App Links at opensplit.dev");
 }
 
 async function checkRedirect(origin: string, path: string) {
@@ -29,21 +32,30 @@ async function checkRedirect(origin: string, path: string) {
   assert.equal(response.headers.get("location"), primary + path, `Wrong redirect for ${url}`);
 }
 
-const aliases = [previous, "https://opensplit.in", "https://www.opensplit.in", "https://www.opensplit.dev"];
-// Firebase Hosting is updated manually after the Cloudflare deployment.
-if (process.argv.includes("--firebase")) {
-  for (const site of ["opensplit", "opensplit-app"]) aliases.push(`https://${site}.web.app`, `https://${site}.firebaseapp.com`);
-}
-
+// Routine releases depend only on the primary site. Check the separately
+// managed zone rules and Hosting sites explicitly during the move.
 await Promise.all([
-  checkClient(primary),
-  checkClient(previous),
-  direct(`${previous}/app/sw.js`).then(async (script) => {
-    assert.match(script.headers.get("content-type") ?? "", /javascript/i);
-    assert.ok((await script.text()).includes("registration.unregister()"), "Missing final service worker update");
-  }),
-  ...aliases.flatMap((host) => [checkRedirect(host, "/"), checkRedirect(host, invite)]),
+  checkHealth(primary),
+  checkAppLinks(),
   direct(primary).then(async (page) => assert.ok((await page.text()).includes(`rel="canonical" href="${primary}/"`), "Missing homepage canonical")),
   direct(primary + invite).then(async (page) => assert.ok((await page.text()).includes('name="robots" content="noindex"'), "Missing invite shell")),
 ]);
-console.log("Verified production health, canonical URL, invite routing, previous service worker update and Android App Links.");
+console.log("Verified opensplit.dev health, homepage, invite shell and Android App Links.");
+
+const firebase = process.argv.includes("--firebase");
+if (firebase || process.argv.includes("--redirects")) {
+  const aliases = [previous, "https://opensplit.in", "https://www.opensplit.in", "https://www.opensplit.dev"];
+  if (firebase) {
+    for (const site of ["opensplit", "opensplit-app"]) aliases.push(`https://${site}.web.app`, `https://${site}.firebaseapp.com`);
+  }
+  await Promise.all([
+    checkHealth(previous),
+    direct(`${previous}/app/sw.js`).then(async (script) => {
+      assert.match(script.headers.get("content-type") ?? "", /javascript/i);
+      assert.ok((await script.text()).includes("registration.unregister()"), "Missing final service worker update");
+    }),
+    checkRedirect(previous, assetLinks),
+    ...aliases.flatMap((host) => [checkRedirect(host, "/"), checkRedirect(host, invite)]),
+  ]);
+  console.log("Verified previous API, service worker update and redirects from", aliases.join(", "));
+}

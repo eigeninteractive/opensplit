@@ -245,7 +245,7 @@ jobs:
       # web tabs and installed Android builds can still use an older contract;
       # API retirement and client update handling must account for those.
       #
-      # The Worker, the D1 database, the KV namespace and the custom domain all
+      # The Worker, the D1 database, the KV namespace and both custom domains
       # have to exist already; see docs/runbook.md. Creating them is
       # not something a push to main should be able to do.
       #
@@ -272,7 +272,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm exec wrangler deploy --env=""
-      - name: Verify production domains before Play submission
+      - name: Verify opensplit.dev before Play submission
         if: github.event_name == 'push' || inputs.deploy
         working-directory: server
         run: |
@@ -283,7 +283,7 @@ jobs:
             fi
             sleep 4
           done
-          echo "The production domain checks failed." >&2
+          echo "The opensplit.dev checks failed." >&2
           exit 1
       - name: Authenticate to Google Play (keyless)
         if: (steps.build.outputs.app_release == 'true' || steps.listing.outputs.changed == 'true') && (github.event_name == 'push' || inputs.deploy)
