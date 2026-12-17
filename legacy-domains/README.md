@@ -12,7 +12,7 @@ requires the directory; redirects are applied before any file would be
 looked up. The root has its own rule because the catch-all regex does not
 match an empty path.
 
-Deploy by hand after the [Cloudflare cutover](../docs/domain-migration.md).
+Deploy by hand after the [Cloudflare redirects](../docs/runbook.md#domains-and-redirects) are working.
 CI does not deploy these sites.
 
 ```sh

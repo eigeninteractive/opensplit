@@ -31,7 +31,7 @@
     "run_worker_first": ["/api/*", "/app/sw.js"]
   },
 
-  // Cloudflare Single Redirects handle the aliases. See docs/domain-migration.md.
+  // Cloudflare Single Redirects handle the aliases. See docs/runbook.md#domains-and-redirects.
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "opensplit.dev", "custom_domain": true }, { "pattern": "opensplit.eigeninteractive.com", "custom_domain": true }],

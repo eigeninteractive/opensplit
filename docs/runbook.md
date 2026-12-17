@@ -224,8 +224,7 @@ The local job fetches live data from Frankfurter. Add `EXCHANGERATE_API_KEY` to
   documentation does not say which plans include it, so the first deploy is
   where you find out.
 - Active Cloudflare zones for `opensplit.dev`, `opensplit.in` and
-  `eigeninteractive.com` in the same account. For an existing installation,
-  follow the [domain migration checklist](domain-migration.md).
+  `eigeninteractive.com` in the same account. See [domains and redirects](#domains-and-redirects).
 
 ```sh
 cd server
@@ -389,11 +388,11 @@ In _Settings → Environments → `production`_:
 
 **Secrets**
 
-| Secret                                                                             | Where from                                                                                                                                                                                                                                         |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`                                                             | _My Profile → API Tokens → Create Token_, from the **Edit Cloudflare Workers** template, plus _Account → D1 → Edit_ (the release applies migrations), scoped to the Worker account. See [domain permissions](domain-migration.md#deployment-token) |
-| `CLOUDFLARE_ACCOUNT_ID`                                                            | _Workers & Pages → Overview_, in the right-hand column                                                                                                                                                                                             |
-| `ANDROID_UPLOAD_KEYSTORE_BASE64`, `_STORE_PASSWORD`, `_KEY_ALIAS`, `_KEY_PASSWORD` | the upload keystore, base64-encoded, and its passwords and alias                                                                                                                                                                                   |
+| Secret                                                                             | Where from                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`                                                             | _My Profile → API Tokens → Create Token_, from the **Edit Cloudflare Workers** template, plus _Account → D1 → Edit_ (the release applies migrations), scoped to the Worker account. See [domain permissions](#domains-and-redirects) |
+| `CLOUDFLARE_ACCOUNT_ID`                                                            | _Workers & Pages → Overview_, in the right-hand column                                                                                                                                                                               |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64`, `_STORE_PASSWORD`, `_KEY_ALIAS`, `_KEY_PASSWORD` | the upload keystore, base64-encoded, and its passwords and alias                                                                                                                                                                     |
 
 **Variables.** They become `env/app.json` at build time and are all public:
 
@@ -945,21 +944,34 @@ APK can use the debug key for testing on your phone.
 
 ---
 
-## The old addresses
+## Domains and redirects
 
-Follow the [domain migration checklist](domain-migration.md) for the
-`opensplit.dev` cutover. Keep the previous hostname bound to this Worker.
-All web sessions redirect to the new site. The previous host still handles
-Android API requests and serves a final update at `/app/sw.js` that unregisters
-the old offline worker. A blanket redirect would break these exceptions.
+Keep `opensplit.dev` and `opensplit.eigeninteractive.com` attached to the
+same Worker. Only `opensplit.dev` is the web app and Google sign-in origin.
+[Changing a custom domain](https://developers.cloudflare.com/workers/authorization/workers/)
+requires Workers Routes Write on the affected zone. Routine releases leave
+these connections unchanged. CI does not manage DNS or redirect rules.
 
-`opensplit.web.app` and `opensplit-app.web.app` are Firebase Hosting sites that
-301 to this domain, path and query intact, for the links and App Links that
-earlier builds minted under them. Their configuration and the command that
-redeploys them are in `legacy-domains/README.md`; nothing in CI touches them.
+The following [Single Redirects](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/create-dashboard/)
+live in Cloudflare. Each uses **301**, **Preserve query string** and the
+dynamic target `concat("https://opensplit.dev", http.request.uri.path)`.
+Keep proxied DNS records for `www.opensplit.dev`, `opensplit.in` and
+`www.opensplit.in` (A records pointing to `192.0.2.0` suffice).
 
-Keep the Firebase project, then, though the app is no longer hosted there:
-FCM, the Google OAuth clients and those two sites all live in it.
+- **opensplit.dev** — `(http.host eq "www.opensplit.dev") or (http.host eq "opensplit.dev" and not ssl)`
+- **opensplit.in** — `http.host in {"opensplit.in" "www.opensplit.in"}`
+- **eigeninteractive.com** — `(http.host eq "opensplit.eigeninteractive.com" and not starts_with(http.request.uri.path, "/api/") and http.request.uri.path ne "/app/sw.js")`
+
+The exceptions keep older Android builds syncing and let installed browsers
+receive the update that unregisters their old service worker. Older invites
+open at the same path on the new site. Retain the old host for cached redirects.
+
+The earlier `opensplit.web.app` and `opensplit-app.web.app` addresses and
+their `.firebaseapp.com` equivalents use [Firebase Hosting](../legacy-domains/README.md)
+redirects deployed separately. The Firebase project also hosts FCM and
+Google OAuth clients. From the repository root, check Cloudflare with
+`pnpm --dir server exec node scripts/check-domains.ts --redirects` or use
+`--firebase` to include the Firebase sites.
 
 ---
 

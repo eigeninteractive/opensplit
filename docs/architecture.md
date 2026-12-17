@@ -438,7 +438,7 @@ asset routing. Only the primary host and `opensplit.eigeninteractive.com`
 are Worker custom domains. The previous host keeps just `/api/*` for
 installed Android builds and `/app/sw.js` to retire cached web installations.
 Both paths run the Worker first. Other static files bypass Worker code.
-See the [domain migration checklist](domain-migration.md) for the zone rules.
+See the [runbook](runbook.md#domains-and-redirects) for the zone rules.
 
 A path under `/app` that matches no asset is answered by the Worker with the
 client's own document, by hand. None of the platform's three `not_found_handling`
