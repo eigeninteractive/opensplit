@@ -15,7 +15,7 @@ import 'package:opensplit/presentation/screens/join_screen.dart';
 import 'package:opensplit_api/opensplit_api.dart' as api;
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _base = 'https://opensplit.eigeninteractive.com/app/join';
+const _base = 'https://opensplit.dev/app/join';
 
 class _Invites implements Invites {
   final calls = <String>[];

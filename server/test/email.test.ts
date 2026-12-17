@@ -13,6 +13,6 @@ describe("the sign-in code email", () => {
   });
 
   it("loads its lockup from the public site, since a mail client cannot reach anything else", () => {
-    expect(message.html).toContain('src="https://opensplit.eigeninteractive.com/email/wordmark.png"');
+    expect(message.html).toContain('src="https://opensplit.dev/email/wordmark.png"');
   });
 });

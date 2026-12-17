@@ -1,0 +1,122 @@
+# Moving OpenSplit to opensplit.dev
+
+Use [opensplit.dev](https://opensplit.dev/) for the product,
+[the web app](https://opensplit.dev/app/) for direct access and
+[the support page](https://opensplit.dev/support) for funding. The move uses
+the existing `opensplit` Worker, database, group objects, auth secret, Firebase
+project, signing keys and Android package. Changing those can break existing
+sessions or invite tokens.
+
+## Before merging
+
+Merging to main deploys the backend and web app and submits a pending Android
+version to Play production. Coordinate these changes in one release window.
+
+1. Verify the new domain in Search Console with DNS. Also verify the **specific**
+   old property `https://opensplit.eigeninteractive.com/` under the same owner.
+   Keep its ownership proof valid after redirects begin, preferably via DNS.
+   Leave the parent EigenInteractive site alone. Record top URLs, clicks and
+   indexed pages for comparison.
+2. In Google Auth Platform, add `opensplit.dev` to authorized domains. Keep
+   the same web client ID. Add JavaScript origin `https://opensplit.dev` and
+   [exact redirect URI](https://developers.google.com/identity/protocols/oauth2/web-server)
+   `https://opensplit.dev/api/v1/auth/callback/google`. Keep the previous pair
+   for in-flight sign-ins and guests saving their accounts. Check any HTTP
+   referrer restrictions on the Firebase web API key for both hosts.
+3. In the same Cloudflare account, confirm all three zones are active. Review
+   existing DNS and redirect rules, especially the records already answering
+   for `opensplit.in`. Preserve unrelated records and remove only confirmed
+   conflicts. Give the release token access to all three zones. Under Workers
+   & Pages → opensplit → Settings → Domains & Routes, ensure all five
+   [custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
+   from [Wrangler](../server/wrangler.jsonc) are attached to this Worker and
+   have valid TLS. Keep the existing subdomain attached. Do this just before
+   release and avoid advertising the new hosts while the previous bundle
+   still serves all hosts alike. A temporary maintenance rule on the four new
+   hosts can prevent separate browser sessions during provisioning.
+4. In [GitHub's production environment](https://github.com/eigeninteractive/opensplit/settings/environments)
+   set `API_BASE_URL=https://opensplit.dev` and `LINK_HOST=opensplit.dev`.
+   Match these in each maintainer's ignored `env/app.json`. The release checks
+   both variables against the Worker origin before deploying.
+5. Tell web users to finish syncing and save guest accounts with Google or
+   email at the old address. Keep a signed-in browser profile, a guest profile,
+   a test group invite and an older signed Android install for acceptance.
+
+## Cutover
+
+1. Merge through the [normal release workflow](runbook.md#every-release).
+   Remove any temporary maintenance rule before the release health check.
+   Confirm `https://opensplit.dev/` serves the new canonical HTML and
+   `/api/health` and `/app/` respond. Check the Cloudflare hosts below.
+2. Deploy [both Firebase Hosting sites](../legacy-domains/README.md) once
+   the new origin works. From the repository root run the following.
+
+   ```sh
+   cd legacy-domains
+   pnpm dlx firebase-tools@15.26.0 deploy --only hosting --project opensplit-app
+   ```
+
+3. Run the checks below again including Firebase. Existing cached Firebase
+   redirects can still visit the previous hostname. Keep that route working
+   indefinitely. Do not add a blanket Cloudflare forwarding rule over it.
+
+| Request                                                                 | Expected result                                                                |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `opensplit.in`, `www.opensplit.in`, `www.opensplit.dev`, Firebase sites | Public links go straight to the same path and query on `https://opensplit.dev` |
+| `opensplit.eigeninteractive.com`                                        | Same permanent redirect for public pages and fresh app visits                  |
+| Previous host at `/api/*`                                               | Same API, including authenticated writes and Google callbacks                  |
+| Previous host at `/.well-known/assetlinks.json`                         | Direct JSON for verified Android links, just like the primary host             |
+| Previous web session at `/app/`                                         | Original browser storage remains available, with a migration notice in Groups  |
+| Previous service worker and precache                                    | Update on their original host and keep offline access                          |
+
+The redirect uses 301 for GET and HEAD. Cloudflare uses 308 for other methods
+on redirecting paths. The Worker runs before assets so static files follow the
+same host policy. Watch [Worker usage and 429 responses](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
+because static requests now count toward the Worker request allowance.
+
+## Acceptance checks
+
+The release checks Cloudflare before submitting to Play. Run the same
+read-only probes from the repository root after updating Firebase. They use
+a synthetic invite and compare the live App Links files to this checkout.
+
+```sh
+pnpm --dir server exec node scripts/check-domains.ts --firebase
+```
+
+Expect a direct 301 to the primary host with the path and query intact,
+including `/app/join/Test-123_4?from=%2Fapp&ref=1`. Both Android files must
+return 200 and JSON directly. Never paste a real token into public preview tools.
+
+- Check a valid single-use invitation and a reusable link privately. Verify
+  the right group preview, guest and Google sign-in return paths, and joining.
+  Revoked or expired tokens stay invalid. Check a missing public URL returns 404.
+- Verify [both Android hosts](runbook.md#android-app-links) on a Play-signed
+  install. Check an old build still syncs an edit, then upgrade in place and
+  open both old and new invites. Older builds may open new links in a browser.
+- In the old browser, sync a queued change and save the guest account before
+  switching. Sign in on the new domain with the same account and compare
+  balances. Never clear the old site's data to force a move. Cookies, local
+  edits, notification permissions and installed PWAs belong to their origin.
+  Re-enable notifications and install the new PWA after confirming the data.
+  A cached app may need a refresh or the Restart prompt to receive the update.
+- Test email sign-in and the Google callback from each supported origin.
+  Check the wordmark in the email and the web app's offline reload on a phone.
+
+## Update external listings
+
+| Where                                 | What to change                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google Search Console                 | After redirects work, use [Change of Address](https://support.google.com/webmasters/answer/9370220) from the old OpenSplit subdomain to `opensplit.dev`. Submit [the new sitemap](https://opensplit.dev/sitemap.xml), inspect the five public URLs and monitor indexing, redirect errors and 404s. Keep redirects [at least a year](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes) and preferably indefinitely for shared links.        |
+| Bing Webmaster Tools                  | Verify the new domain, submit the sitemap and inspect the homepage.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Google Auth Platform and Play Console | Update homepage, listing website, privacy policy, terms and account deletion links wherever shown. Use `/`, `/privacy`, `/terms` and `/delete-account`. Complete any requested branding review. Check store experiments and translated listings.                                                                                                                                                                                                                                 |
+| GitHub                                | Change the [repository](https://github.com/eigeninteractive/opensplit) About website, social preview if it shows an old address, pinned links, organization and personal profile READMEs, and [Sponsors](https://github.com/sponsors/eigeninteractive) profile, tiers and welcome text. Keep the repository and account names.                                                                                                                                                   |
+| Funding                               | Check [Buy Me a Coffee](https://buymeacoffee.com/seenuklabs), [Ko-fi](https://ko-fi.com/seenuklabs), [Liberapay](https://liberapay.com/seenuklabs/) and [Razorpay](https://rzp.io/rzp/opensplit) page descriptions, website fields, checkout return links and receipts. Use `/support` for OpenSplit contributions. Keep existing payment handles and the distinction between OpenSplit and wider EigenInteractive work. Verify [funding manifest provenance](funding-setup.md). |
+| F-Droid and directories               | Update the upstream fdroiddata listing or pending submission, website and Donate fields. Check any app catalogs, launch posts, community bookmarks and grant applications.                                                                                                                                                                                                                                                                                                       |
+| Personal and company channels         | Update seenuk.com, EigenInteractive project pages, GitHub profile links, LinkedIn, X, video descriptions, QR codes, pinned posts, documentation, email signatures and any uptime monitors.                                                                                                                                                                                                                                                                                       |
+| Email                                 | The current contact mailbox and verified Resend sender remain in service. To adopt `hello@opensplit.dev`, first configure forwarding or a mailbox, test replies and keep the old alias. Verify a sending subdomain with Resend and test delivery before changing the sender in code.                                                                                                                                                                                             |
+
+If a problem appears after the first permanent redirects, keep both origins
+reachable. Fix routing or OAuth in place. A redirect back to the previous host
+can loop with cached 301s. Restoring only the old Worker can also strand new
+sessions, so verify sign-in, sync and invites on both origins after recovery.

@@ -271,6 +271,8 @@ describe("a pasted link's preview", () => {
     const body = await response.text();
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
+    expect(response.headers.has("ETag")).toBe(false);
     expect(body).toContain("Client shell");
     expect(body).toContain('property="og:title" content="Join Goa trip on OpenSplit"');
     expect(body).toContain("Ravi invited you to split expenses with 2 people.");
@@ -305,7 +307,12 @@ describe("a pasted link's preview", () => {
     expect(forwarded.link.token).toBe(link.token);
     const preview = await json<LinkPreview>(await call(`/links/${forwarded.link.token}`, null));
     expect(preview.inviterName).toBeNull();
-    const body = await (await page(forwarded.link.token)).text();
+    const path = `/app/join/${forwarded.link.token}?from=chat`;
+    const moved = await workerExports.default.fetch(`https://opensplit.eigeninteractive.com${path}`, { redirect: "manual" });
+    expect(moved.status).toBe(301);
+    expect(moved.headers.get("location")).toBe(`https://opensplit.dev${path}`);
+    const body = await (await workerExports.default.fetch(`https://opensplit.dev${path}`)).text();
+    expect(body).toContain(`content="https://opensplit.dev/app/join/${link.token}"`);
     expect(body).toContain('property="og:title" content="Join Goa trip on OpenSplit"');
     expect(body).toContain("Split expenses with 2 people. Open the link to join.");
     expect(body).not.toContain("Ravi invited you");

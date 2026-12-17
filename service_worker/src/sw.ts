@@ -10,7 +10,7 @@
 import { type FirebaseOptions, initializeApp } from "firebase/app";
 import { getMessaging, onBackgroundMessage } from "firebase/messaging/sw";
 import { clientsClaim } from "workbox-core";
-import { cleanupOutdatedCaches, createHandlerBoundToURL, type PrecacheEntry, precacheAndRoute } from "workbox-precaching";
+import { addPlugins, cleanupOutdatedCaches, createHandlerBoundToURL, matchPrecache, type PrecacheEntry, precacheAndRoute } from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";
 
 import { SKIP_WAITING } from "./messages.ts";
@@ -20,6 +20,28 @@ declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | Precac
 
 /** The web app's public Firebase identifiers, or null when push is not configured. */
 declare const __FIREBASE_CONFIG__: FirebaseOptions | null;
+
+// Only the old origin needs to check whether a navigation now redirects.
+// Register before the precache route so even /app/ reaches the server.
+// Keep the installed shell and scripts on the same version, including offline.
+if (self.location.origin === "https://opensplit.eigeninteractive.com") {
+  addPlugins([
+    {
+      async requestWillFetch({ request }) {
+        const headers = new Headers(request.headers);
+        headers.set("X-OpenSplit-Precache", "1");
+        return new Request(request, { headers });
+      },
+    },
+  ]);
+  registerRoute(
+    new NavigationRoute(async ({ request }) => {
+      const response = await fetch(request).catch(() => null);
+      if (response?.type === "opaqueredirect") return response;
+      return (await matchPrecache("/app/")) ?? response ?? Response.error();
+    }),
+  );
+}
 
 // The whole release, installed all-or-nothing: a partial shell is not an
 // offline-capable one.

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:opensplit/config.dart';
 import 'package:opensplit/data/sync/invites.dart';
 
-/// The one host this app claims.
+/// The hosts this app claims.
 void main() {
   group('legal pages', _legalPages);
   late final String manifest;
@@ -16,28 +16,23 @@ void main() {
     ).readAsStringSync();
   });
 
-  test('is opensplit.eigeninteractive.com', () {
+  test('new invites use opensplit.dev', () {
     // Stated outright rather than derived, because this is the commitment
     // itself: the domain is part of the product's contract with links that
     // already exist, not a configuration detail.
-    expect(linkHost, 'opensplit.eigeninteractive.com');
+    expect(linkHost, 'opensplit.dev');
+    expect(
+      joinUrl(linkOrigin, 'abc_1-X'),
+      'https://opensplit.dev/app/join/abc_1-X',
+    );
   });
 
-  test('is the only host Android claims', () {
+  test('Android claims the primary and previous invite hosts', () {
     final hosts = RegExp(
       r'android:host="([^"]+)"',
     ).allMatches(manifest).map((m) => m.group(1)).toList();
 
-    // More than one is not a bug in itself — it is a promise to serve
-    // assetlinks.json from each of them, matching the signing key, for as long
-    // as any link naming them survives.
-    expect(
-      hosts,
-      [linkHost],
-      reason:
-          'the App Links filter must claim exactly linkHost, and nothing '
-          'else — see the domain section in README.md',
-    );
+    expect(hosts, [linkHost, 'opensplit.eigeninteractive.com']);
   });
 
   test('is verified rather than merely listed', () {

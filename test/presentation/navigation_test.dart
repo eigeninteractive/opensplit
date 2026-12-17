@@ -243,10 +243,7 @@ void main() {
         await tester.tap(fundingTile);
         await tester.pumpAndSettle();
         expect(calls.single.method, 'launch');
-        expect(
-          calls.single.arguments['url'],
-          'https://opensplit.eigeninteractive.com/support',
-        );
+        expect(calls.single.arguments['url'], 'https://opensplit.dev/support');
         expect(calls.single.arguments['useWebView'], isFalse);
       } else {
         await tester.scrollUntilVisible(find.text('About OpenSplit'), 200);

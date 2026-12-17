@@ -17,17 +17,20 @@ const String _definedApiBaseUrl = String.fromEnvironment(
 /// has no page, is told where to go.
 String get apiBaseUrl => kIsWeb ? Uri.base.origin : _definedApiBaseUrl;
 
-/// The one host this app is served from in production, and the one Android's
-/// App Links claim.
+/// The primary host for shared links and public pages.
 const String linkHost = String.fromEnvironment(
   'LINK_HOST',
-  defaultValue: 'opensplit.eigeninteractive.com',
+  defaultValue: 'opensplit.dev',
 );
 
-/// The origin invite links are minted under: the page's own on the web, for
-/// the same reason as [apiBaseUrl], so a link made on a local Worker opens on
-/// that Worker.
-String get linkOrigin => kIsWeb ? Uri.base.origin : 'https://$linkHost';
+/// Whether this browser still holds its data on the previous origin.
+bool get onPreviousSite =>
+    kIsWeb && Uri.base.origin == 'https://opensplit.eigeninteractive.com';
+
+/// Share production links even from an older browser session. A local
+/// Worker still shares its own links so development stays self-contained.
+String get linkOrigin =>
+    kIsWeb && !onPreviousSite ? Uri.base.origin : 'https://$linkHost';
 
 /// The public policy pages, served from the same host as the web app.
 String get privacyPolicyUrl => 'https://$linkHost/privacy';

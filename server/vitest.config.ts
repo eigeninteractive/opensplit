@@ -43,7 +43,7 @@ export default defineConfig({
         assets: {
           directory: path.join(import.meta.dirname, "test/fixtures/assets"),
           binding: "ASSETS",
-          run_worker_first: ["/api/*"],
+          run_worker_first: true,
         },
 
         // Every outbound request fails unless answered here.

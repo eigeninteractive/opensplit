@@ -1,6 +1,6 @@
 # The backend
 
-One Worker on one origin serves the static site, the Flutter client and the
+One Worker at `https://opensplit.dev` serves the static site, the Flutter client and the
 API. Behind it: one Durable Object per group, a single Durable Object for
 exchange rates, a D1 database for the handful of facts that are genuinely
 cross-group, and a KV namespace for things that are derived and rebuildable.
@@ -433,10 +433,13 @@ migration; they cannot erase history belonging to an account.
 
 ## Serving
 
-Static assets are served ahead of the Worker script, so a request for
-`main.dart.js` never invokes it. `run_worker_first` is set for `/api/*` only, so
-an API call is never an asset lookup that misses first — and no file the web
-build emits can shadow an endpoint.
+The Worker checks the host before looking up assets. Otherwise the same
+static pages and Flutter bundle would be served on every custom domain.
+`src/domains.ts` handles permanent redirects and the exceptions needed by
+older clients. API requests bypass asset lookup. Other requests use the
+`ASSETS` binding, retaining Cloudflare's HTML routing and `_headers` rules.
+This counts static requests toward the Worker request allowance. See the
+[domain migration](domain-migration.md) for monitoring and recovery.
 
 A path under `/app` that matches no asset is answered by the Worker with the
 client's own document, by hand. None of the platform's three `not_found_handling`

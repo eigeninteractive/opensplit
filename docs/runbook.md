@@ -223,8 +223,9 @@ The local job fetches live data from Frankfurter. Add `EXCHANGERATE_API_KEY` to
   unknown is the rate-limit binding (`ratelimits` in `wrangler.jsonc`): its
   documentation does not say which plans include it, so the first deploy is
   where you find out.
-- The zone **`eigeninteractive.com`** on Cloudflare, with Cloudflare as its
-  authoritative nameservers. The Worker attaches a subdomain of it.
+- Active Cloudflare zones for `opensplit.dev`, `opensplit.in` and
+  `eigeninteractive.com` in the same account. For an existing installation,
+  follow the [domain migration checklist](domain-migration.md).
 
 ```sh
 cd server
@@ -249,7 +250,7 @@ token for the account. Leave the `env.test` block's placeholders alone; they
 are what keeps local runs from reaching these resources.
 
 ```sh
-pnpm check:deploy-config             # "Deploying to real resources: DB, CACHE."
+API_BASE_URL=https://opensplit.dev LINK_HOST=opensplit.dev pnpm check:deploy-config
 ```
 
 The release workflow runs the same check and refuses to deploy while either id
@@ -273,12 +274,14 @@ secret are the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` secrets below, and
 its id is also `GOOGLE_WEB_CLIENT_ID` in `env/app.json`, so it is in every
 build: replace the secret, never the client. Google shows a secret only when it
 is made, so a lost one is replaced by _Add secret_ on the client, put in with
-`wrangler secret put`, and then the old one disabled. Add exactly one
-authorized redirect URI, and the origin:
+`wrangler secret put`, and then the old one disabled. Keep both pairs of
+authorized redirect URIs and JavaScript origins for existing web sessions.
 
 ```
+https://opensplit.dev/api/v1/auth/callback/google
+https://opensplit.dev                                           (JavaScript origin)
 https://opensplit.eigeninteractive.com/api/v1/auth/callback/google
-https://opensplit.eigeninteractive.com                           (JavaScript origin)
+https://opensplit.eigeninteractive.com                          (JavaScript origin)
 ```
 
 The path uses `authBasePath`, derived from `apiBasePath` in `server/src/paths.ts`, and
@@ -352,11 +355,11 @@ secret_.
 
 ### 7. The first deploy
 
-`opensplit.eigeninteractive.com` must have no DNS record yet: a Custom Domain
-cannot be attached over an existing one, and the deploy says so.
+Check each custom hostname in `server/wrangler.jsonc` for conflicting DNS
+records before attaching it. Preserve mail, verification and unrelated records.
 
 The first deploy is by hand, because it creates the Worker, its two cron
-triggers and the Custom Domain, which needs more permission than the CI token
+triggers and custom domains, which need more permission than the CI token
 has; `wrangler login` has it. The secrets go in with it (step 6), from a file
 outside the repository that only you can read and that is deleted straight
 after.
@@ -383,17 +386,17 @@ In _Settings → Environments → `production`_:
 
 **Secrets**
 
-| Secret                                                                             | Where from                                                                                                                                                                                                       |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`                                                             | _My Profile → API Tokens → Create Token_, from the **Edit Cloudflare Workers** template, plus _Account → D1 → Edit_ (the release applies migrations), scoped to this account and the `eigeninteractive.com` zone |
-| `CLOUDFLARE_ACCOUNT_ID`                                                            | _Workers & Pages → Overview_, in the right-hand column                                                                                                                                                           |
-| `ANDROID_UPLOAD_KEYSTORE_BASE64`, `_STORE_PASSWORD`, `_KEY_ALIAS`, `_KEY_PASSWORD` | the upload keystore, base64-encoded, and its passwords and alias                                                                                                                                                 |
+| Secret                                                                             | Where from                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`                                                             | _My Profile → API Tokens → Create Token_, from the **Edit Cloudflare Workers** template, plus _Account → D1 → Edit_ (the release applies migrations), scoped to this account and the three zones from step 0 |
+| `CLOUDFLARE_ACCOUNT_ID`                                                            | _Workers & Pages → Overview_, in the right-hand column                                                                                                                                                       |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64`, `_STORE_PASSWORD`, `_KEY_ALIAS`, `_KEY_PASSWORD` | the upload keystore, base64-encoded, and its passwords and alias                                                                                                                                             |
 
 **Variables.** They become `env/app.json` at build time and are all public:
 
 ```
-API_BASE_URL            https://opensplit.eigeninteractive.com
-LINK_HOST               opensplit.eigeninteractive.com
+API_BASE_URL            https://opensplit.dev
+LINK_HOST               opensplit.dev
 GOOGLE_WEB_CLIENT_ID    …apps.googleusercontent.com
 FCM_PROJECT_ID          FCM_SENDER_ID          FCM_VAPID_KEY
 ANDROID_FCM_API_KEY     ANDROID_FCM_APP_ID
@@ -431,8 +434,8 @@ A push to `main` runs `.github/workflows/release.yml`:
    are packaged independently, even without an app version bump.
 5. `wrangler d1 migrations apply opensplit --remote`: whatever is pending.
 6. `wrangler deploy`: the script and the bundle, together, as one version.
-7. A wait for `/api/health`, then any pending Play upload. An app release goes
-   to production with status `completed` and its release notes. Changed listing
+7. Production health, redirect and App Links checks, then any pending Play
+   upload. An app release goes to production with status `completed` and its release notes. Changed listing
    content accompanies the bundle, or uses a listing-only upload if there is
    no app release. Unchanged listing text and artwork are not resubmitted.
    Google review and managed publishing still apply.
@@ -810,7 +813,7 @@ step.
 ## Verify
 
 ```sh
-base=https://opensplit.eigeninteractive.com
+base=https://opensplit.dev
 api_base="$base/api/v1"  # current contract base; server/src/paths.ts owns it
 
 curl -s $base/api/health                       # {"ok":true,"service":"opensplit",...}
@@ -861,9 +864,9 @@ pnpm exec wrangler d1 execute opensplit --remote \
 
 ## Android App Links
 
-The intent filter claims `https://opensplit.eigeninteractive.com/app/*`, and
-Android verifies it by fetching `/.well-known/assetlinks.json` from the live
-host, so this can only be checked once the domain is serving:
+Android claims the app paths on `opensplit.dev` and
+`opensplit.eigeninteractive.com`. Both must serve
+`/.well-known/assetlinks.json` directly. Check both on a signed install.
 
 ```sh
 adb shell pm verify-app-links --re-verify com.eigeninteractive.opensplit
@@ -910,9 +913,9 @@ no redirect, and the same constants the app's Settings screen opens
 (`lib/config.dart`):
 
 ```
-https://opensplit.eigeninteractive.com/privacy
-https://opensplit.eigeninteractive.com/terms
-https://opensplit.eigeninteractive.com/delete-account
+https://opensplit.dev/privacy
+https://opensplit.dev/terms
+https://opensplit.dev/delete-account
 ```
 
 ### Build a signed bundle locally
@@ -940,6 +943,11 @@ APK can use the debug key for testing on your phone.
 ---
 
 ## The old addresses
+
+Follow the [domain migration checklist](domain-migration.md) for the
+`opensplit.dev` cutover. Keep the previous hostname bound to this Worker.
+A blanket redirect would strand web guests, break installed API clients
+and interfere with Android verification.
 
 `opensplit.web.app` and `opensplit-app.web.app` are Firebase Hosting sites that
 301 to this domain, path and query intact, for the links and App Links that

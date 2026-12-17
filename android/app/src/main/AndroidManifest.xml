@@ -46,12 +46,8 @@
                  fails silently and links open in a browser instead. See
                  site/.well-known/README.md.
 
-                 One host, matching linkHost in lib/config.dart. Every host
-                 listed here is a permanent commitment — it has to keep serving
-                 assetlinks.json for as long as any link naming it exists, which
-                 for a link pasted into a chat is indefinitely. A vanity domain
-                 added later should redirect here rather than be claimed as a
-                 second host.
+                 Keep the previous host verified for invites in chat history.
+                 Both hosts serve the same certificate list directly.
 
                  pathPrefix, because the host is no longer all app. The site
                  root serves the landing page, the privacy policy and the terms
@@ -63,8 +59,9 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https"
-                      android:host="opensplit.eigeninteractive.com"
+                      android:host="opensplit.dev"
                       android:pathPrefix="/app"/>
+                <data android:host="opensplit.eigeninteractive.com"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

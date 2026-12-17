@@ -4,7 +4,7 @@
 
 Security fixes ship in the latest Android release on
 [Google Play](https://play.google.com/store/apps/details?id=com.eigeninteractive.opensplit)
-and the current [web app](https://opensplit.eigeninteractive.com/app). If you
+and the current [web app](https://opensplit.dev/app/). If you
 find an issue in an older Android release, include that version in your report.
 
 ## Report a vulnerability

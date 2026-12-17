@@ -76,6 +76,57 @@ for (const engine of [webkit, chromium]) {
     for (const tab of tabs) assert.equal(await tab.title(), "Recovered");
   });
 
+  test(`${engine.name()} follows the old site's redirect even with a precached app`, { timeout: 60000 }, async (t) => {
+    const release = await (await fetch(`${origin}/app/sw.js`)).text();
+    let oldSite = "";
+    let signedIn = false;
+    const server = createServer((request, res) => {
+      if (request.url === "/app/sw.js") {
+        res.writeHead(200, { "Content-Type": "text/javascript" });
+        res.end(release.replace("https://opensplit.eigeninteractive.com", oldSite));
+      } else if (request.url === "/" || signedIn || request.headers["x-opensplit-precache"]) {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end("<title>Previous session</title>");
+      } else {
+        res.writeHead(301, { Location: origin + request.url });
+        res.end();
+      }
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    t.after(() => server.close());
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    oldSite = `http://127.0.0.1:${address.port}`;
+    const context = await engine.launchPersistentContext("");
+    t.after(() => context.close());
+    const page = await context.newPage();
+    await page.goto(oldSite);
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.register("/app/sw.js");
+      const worker = registration.installing ?? registration.waiting ?? registration.active;
+      if (!worker) throw new Error("Missing service worker");
+      if (worker.state === "activated") return;
+      await new Promise<void>((resolve, reject) => {
+        worker.addEventListener("statechange", () => {
+          if (worker.state === "activated") resolve();
+          if (worker.state === "redundant") reject(new Error("Precache failed"));
+        });
+      });
+    });
+    signedIn = true;
+    await page.goto(`${oldSite}/app/`);
+    assert.equal(await page.title(), "Previous session");
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+    await context.setOffline(true);
+    await page.goto(`${oldSite}/app/account`);
+    assert.equal(await page.title(), "Previous session");
+    await context.setOffline(false);
+    signedIn = false;
+    const invite = "/app/join/abc_123?from=%2Fapp";
+    await page.goto(oldSite + invite, { waitUntil: "commit" });
+    assert.equal(page.url(), origin + invite);
+  });
+
   test(`${engine.name()} opens and reopens a saved group through the installed worker`, { timeout: 90000 }, async (t) => {
     // A fresh persistent profile allows WebKit to grant file storage.
     const context = await engine.launchPersistentContext("", { viewport: { width: 390, height: 844 } });

@@ -1,6 +1,6 @@
 # Maintaining OpenSplit funding
 
-The [public support page](https://opensplit.eigeninteractive.com/support)
+The [public support page](https://opensplit.dev/support)
 explains how contributions fund OpenSplit and lists the people who help the
 project.
 

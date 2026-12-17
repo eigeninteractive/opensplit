@@ -1,4 +1,5 @@
 import { build } from "./auth";
+import { primaryOrigin } from "./domains";
 
 /**
  * What `auth generate` reads to emit `auth-schema.ts`: the Worker's own builder
@@ -23,7 +24,7 @@ const emptyD1 = {
 
 const generateOnly = {
   DB: emptyD1,
-  APP_ORIGIN: "https://opensplit.eigeninteractive.com",
+  APP_ORIGIN: primaryOrigin,
   BETTER_AUTH_SECRET: "generate-only",
   GOOGLE_CLIENT_ID: "generate-only",
   GOOGLE_CLIENT_SECRET: "generate-only",

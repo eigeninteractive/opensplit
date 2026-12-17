@@ -81,10 +81,15 @@ app.all("/api/*", (c) => unavailableApi(c));
 app.all("*", async (c) => {
   const url = new URL(c.req.url);
   if (url.pathname === "/app" || url.pathname.startsWith("/app/")) {
-    const response = await c.env.ASSETS.fetch(new Request(new URL("/app/index.html", url.origin), { headers: c.req.raw.headers }));
-    const document = new Response(response.body, { status: response.status === 404 ? 404 : 200, headers: response.headers });
     const token = c.req.method === "GET" ? joinToken(url.pathname) : null;
-    return token ? withLinkPreview(c, token, document) : document;
+    // An invite can expire or be revoked without the static shell changing.
+    // Its preview must not reuse the shell's conditional response or ETag.
+    const shell = await c.env.ASSETS.fetch(new Request(new URL("/app/", url.origin), { headers: token ? undefined : c.req.raw.headers }));
+    if (!token) return shell;
+    const document = new Response(shell.body, shell);
+    document.headers.delete("ETag");
+    document.headers.set("Cache-Control", "private, no-store");
+    return withLinkPreview(c, token, document);
   }
 
   const notFound = await c.env.ASSETS.fetch(new Request(new URL("/404.html", url.origin)));
