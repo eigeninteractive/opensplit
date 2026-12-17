@@ -107,21 +107,7 @@ void main() {
     );
   });
 
-  test('the deep-link fallback cannot swallow the static site', () {
-    final worker = File('server/src/app.ts').readAsStringSync();
-
-    // The whole reason the client moved under /app/.
-    expect(
-      worker,
-      contains(
-        "url.pathname === \"/app\" || url.pathname.startsWith(\"/app/\")",
-      ),
-      reason:
-          'the fallback must be scoped to /app; widening it serves the app '
-          'shell in place of the static pages at the host root',
-    );
-
-    // And the setting that would widen it behind the Worker's back.
+  test('Cloudflare leaves unmatched paths to the Worker', () {
     final config = File('server/wrangler.jsonc').readAsStringSync();
     expect(
       config,

@@ -83,27 +83,25 @@ app.get("/app/sw.js", async (c) => {
   });
 });
 
-/**
- * No asset matched. A path under `/app` is a client deep link such as
- * `/app/join/:token`, answered with the client's own document (none of the
- * platform's `not_found_handling` modes picks that document), with a join
- * link's preview naming its group; anything else is the 404 page.
- */
-app.all("*", async (c) => {
-  const url = new URL(c.req.url);
-  if (url.pathname === "/app" || url.pathname.startsWith("/app/")) {
-    const token = c.req.method === "GET" ? joinToken(url.pathname) : null;
-    // An invite can expire or be revoked without the static shell changing.
-    // Its preview must not reuse the shell's conditional response or ETag.
-    const shell = await c.env.ASSETS.fetch(new Request(new URL("/app/", url.origin), { headers: token ? undefined : c.req.raw.headers }));
-    if (!token) return shell;
-    const document = new Response(shell.body, shell);
-    document.headers.delete("ETag");
-    document.headers.set("Cache-Control", "private, no-store");
-    return withLinkPreview(c, token, document);
-  }
+// Cloudflare has already tried static assets. Let Flutter handle navigations
+// and clients without Fetch Metadata, including invite preview crawlers.
+app.get("/app/*", async (c) => {
+  const mode = c.req.header("Sec-Fetch-Mode");
+  if (mode && mode !== "navigate") return c.notFound();
 
-  const notFound = await c.env.ASSETS.fetch(new Request(new URL("/404.html", url.origin)));
+  const token = c.req.method === "GET" ? joinToken(c.req.path) : null;
+  // An invite can expire or be revoked without the static shell changing.
+  // Its preview must not reuse the shell's conditional response or ETag.
+  const shell = await c.env.ASSETS.fetch(new Request(new URL("/app/", c.req.url), { headers: token ? undefined : c.req.raw.headers }));
+  if (!token) return shell;
+  const document = new Response(shell.body, shell);
+  document.headers.delete("ETag");
+  document.headers.set("Cache-Control", "private, no-store");
+  return withLinkPreview(c, token, document);
+});
+
+app.notFound(async (c) => {
+  const notFound = await c.env.ASSETS.fetch(new Request(new URL("/404.html", c.req.url)));
   if (notFound.status === 200) return new Response(notFound.body, { status: 404, headers: notFound.headers });
   return c.text("Not found", 404);
 });

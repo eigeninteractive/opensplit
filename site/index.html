@@ -6,16 +6,15 @@
 
   The screens on it are the real app over demo data, written by
   `flutter test tool/screenshots_test.dart`, so they are regenerated rather
-  than redrawn when the app changes. Every claim on it should be one
-  PRINCIPLES.md or the code already makes; the FAQ is mirrored in the JSON-LD
-  below, and the two have to say the same thing.
+  than redrawn when the app changes. Keep claims consistent with
+  PRINCIPLES.md and the code. The public site and app share a link preview.
 -->
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>OpenSplit · Free, open-source expense splitting</title>
-    <meta name="description" content="Split expenses with friends, flatmates and travel groups. OpenSplit is free and open source, with no ads and no limits, and works offline in any currency.">
+    <title>OpenSplit — Free, Open-Source Expense Splitter</title>
+    <meta name="description" content="OpenSplit is a cross-platform expense splitter, open source and free forever. Split bills with friends, track expenses offline and settle up in any currency.">
     <link rel="canonical" href="https://opensplit.dev/">
     <meta name="robots" content="index, follow">
     <meta name="google-site-verification" content="V8-KlfJsiOA_o2iDiaz0fDFYswSP1rm4F7X66q8WwnM">
@@ -45,54 +44,63 @@
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "OpenSplit",
-  "url": "https://opensplit.dev/"
-}
-</script>
-    <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "OpenSplit",
-  "applicationCategory": "FinanceApplication",
-  "operatingSystem": "Android, Web",
-  "description": "Free, open-source expense splitting for friends, flatmates and trips, with no ads. Works offline and in any currency.",
-  "url": "https://opensplit.dev/",
-  "downloadUrl": "https://play.google.com/store/apps/details?id=com.eigeninteractive.opensplit",
-  "license": "https://www.gnu.org/licenses/agpl-3.0.html",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "sameAs": ["https://github.com/eigeninteractive/opensplit"]
-}
-</script>
-    <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
+  "@graph": [
     {
-      "@type": "Question",
-      "name": "Is it really free?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes: every feature, for everyone, for good. There are no ads, no premium tier and no limit on how many expenses you add, and because the code is open source, you can check."
+      "@type": "Organization",
+      "@id": "https://opensplit.dev/#publisher",
+      "name": "EigenInteractive",
+      "url": "https://eigeninteractive.com/",
+      "sameAs": [
+        "https://github.com/eigeninteractive"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://opensplit.dev/#website",
+      "name": "OpenSplit",
+      "alternateName": "opensplit.dev",
+      "url": "https://opensplit.dev/",
+      "publisher": {
+        "@id": "https://opensplit.dev/#publisher"
+      },
+      "about": {
+        "@id": "https://opensplit.dev/#app"
       }
     },
     {
-      "@type": "Question",
-      "name": "Where does my data live?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "On your device first. The app keeps your groups in a local database and does every calculation there; the server stores the rows it needs to sync them between the people in a group. There is no analytics SDK in the app."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Who makes OpenSplit?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "EigenInteractive, without venture funding and in the open. The code is on GitHub under the AGPL-3.0, for anyone to read, use and build on, and bug reports and ideas are welcome there."
-      }
+      "@type": "SoftwareApplication",
+      "@id": "https://opensplit.dev/#app",
+      "name": "OpenSplit",
+      "publisher": {
+        "@id": "https://opensplit.dev/#publisher"
+      },
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "Android, Web",
+      "description": "OpenSplit is a cross-platform expense splitter, open source and free forever. Split bills with friends, track expenses offline and settle up in any currency.",
+      "url": "https://opensplit.dev/",
+      "image": "https://opensplit.dev/icons/Icon-512.png",
+      "screenshot": [
+        "https://opensplit.dev/store/screenshot-3-balances.png",
+        "https://opensplit.dev/store/web-app.png"
+      ],
+      "featureList": [
+        "Offline expense tracking after setup",
+        "Equal, exact, percentage and share splits",
+        "Separate balances for each currency",
+        "UPI payment links and QR codes for INR",
+        "CSV export"
+      ],
+      "downloadUrl": "https://play.google.com/store/apps/details?id=com.eigeninteractive.opensplit",
+      "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "sameAs": [
+        "https://github.com/eigeninteractive/opensplit",
+        "https://play.google.com/store/apps/details?id=com.eigeninteractive.opensplit"
+      ]
     }
   ]
 }
@@ -601,14 +609,14 @@
         <div class="wrap hero-grid">
           <div class="hero-copy">
             <h1>Split expenses with friends, free forever.</h1>
-            <p class="hero-lede">Open source, no ads, and every feature free for everyone. OpenSplit keeps track of who paid, who owes whom and how to settle up, in any currency and with or without a signal.</p>
+            <p class="hero-lede">OpenSplit is a cross-platform, open-source expense splitter. Add friends by name, track bills offline and settle up in multiple currencies. No ads, subscriptions or daily limits.</p>
             <div class="hero-actions">
               <a class="button button-filled" href="https://play.google.com/store/apps/details?id=com.eigeninteractive.opensplit"
                 ><svg aria-hidden="true"><use href="#play" /></svg>Get it on Google Play</a
               >
               <a class="button button-outlined" href="/app/">Open the web app</a>
             </div>
-            <p class="hero-small">The code is on <a href="https://github.com/eigeninteractive/opensplit">GitHub</a> under the AGPL-3.0.</p>
+            <p class="hero-small">Built by EigenInteractive · <a href="https://github.com/eigeninteractive/opensplit">GitHub</a></p>
           </div>
           <div class="hero-visual">
             <svg class="hero-ring" viewBox="0 0 48 48" aria-hidden="true">
@@ -664,7 +672,7 @@
         <dl class="details">
           <div>
             <dt>No signal, no problem</dt>
-            <dd>Add, edit and settle up offline, for as long as the trip lasts. Everything syncs when you're back.</dd>
+            <dd>Set up your group before you leave. Add expenses offline and sync when you reconnect. <a href="/trip-expense-splitter">See how to split a trip</a>.</dd>
           </div>
           <div>
             <dt>Every currency, kept apart</dt>
@@ -675,16 +683,16 @@
             <dd>Add someone by name and split with them straight away. They can join later from an invite link.</dd>
           </div>
           <div>
-            <dt>The fewest payments</dt>
-            <dd>A tangle of IOUs becomes the fewest transfers that settle everyone, each with an explanation of why.</dd>
+            <dt>Fewer payments</dt>
+            <dd>OpenSplit combines debts and suggests who should pay whom. Tap a payment to see how the group’s expenses add up.</dd>
           </div>
           <div>
-            <dt>Instant, always</dt>
-            <dd>Your history lives on your device and every number is worked out there, so no screen waits on a server.</dd>
+            <dt>Settle up with UPI</dt>
+            <dd>For rupee balances, open your UPI app on Android or scan a QR code from the web. <a href="/split-bills-with-upi">See how UPI settlements work</a>.</dd>
           </div>
           <div>
             <dt>Yours to take</dt>
-            <dd>Export a group to CSV whenever you like. Your records don't depend on us being around.</dd>
+            <dd>Export your group to CSV whenever you like. Looking for a <a href="/splitwise-alternative">free alternative to Splitwise</a>? See how to switch with your group.</dd>
           </div>
         </dl>
       </section>
@@ -744,7 +752,15 @@
         <div>
           <details>
             <summary>Is it really free?</summary>
-            <p>Yes: every feature, for everyone, for good. There are no ads, no premium tier and no limit on how many expenses you add, and because the code is open source, you can check.</p>
+            <p>Yes. Every feature is free forever, for everyone. There are no ads, paid tiers or limits on how many expenses you can add.</p>
+          </details>
+          <details>
+            <summary>Does everyone need to install OpenSplit?</summary>
+            <p>No. One person can keep track for everyone. Add friends by name, then invite them when they want to join. They can open the link in a browser or use the Android app.</p>
+          </details>
+          <details>
+            <summary>Can I use OpenSplit on my iPhone or iPad?</summary>
+            <p>Yes. Open the <a href="/app/">web app</a> in Safari on your iPhone or iPad. A native iOS app is planned.</p>
           </details>
           <details>
             <summary>Where does my data live?</summary>

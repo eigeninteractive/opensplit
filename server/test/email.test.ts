@@ -1,9 +1,9 @@
-import { env } from "cloudflare:workers";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createEmailSender } from "../src/email/sender";
-
+import { sendEmail } from "../src/email/sender";
 import { signInCodeMessage } from "../src/email/sign-in-code";
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("the sign-in code email", () => {
   const message = signInCodeMessage("ana@example.com", "12345678");
@@ -11,17 +11,25 @@ describe("the sign-in code email", () => {
   it("sends through Resend from the OpenSplit subdomain", async () => {
     const send = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ id: "test" }));
     vi.stubGlobal("fetch", send);
-    try {
-      await createEmailSender({ ...env, RESEND_API_KEY: "test-only" }).send(message);
-      const [url, init] = send.mock.calls[0] ?? [];
-      expect(url).toBe("https://api.resend.com/emails");
-      expect(JSON.parse(String(init?.body))).toMatchObject({
-        from: "OpenSplit <no-reply@support.opensplit.dev>",
-        to: [message.to],
-      });
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    await sendEmail("test-only", message);
+    const [url, init] = send.mock.calls[0] ?? [];
+    expect(url).toBe("https://api.resend.com/emails");
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      from: "OpenSplit <no-reply@support.opensplit.dev>",
+      to: [message.to],
+    });
+  });
+
+  it("fails without a key before attempting delivery", async () => {
+    const send = vi.fn();
+    vi.stubGlobal("fetch", send);
+    await expect(sendEmail("", message)).rejects.toThrow("RESEND_API_KEY");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("does not include provider response bodies in errors", async () => {
+    vi.stubGlobal("fetch", async () => new Response(message.to, { status: 403 }));
+    await expect(sendEmail("test-only", message)).rejects.toThrow(/^Resend refused the message \(HTTP 403\)\.$/);
   });
 
   it("puts the code in the subject, the text and the HTML", () => {

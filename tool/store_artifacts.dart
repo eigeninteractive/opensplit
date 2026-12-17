@@ -20,6 +20,7 @@ const _outputs = [
   '$_listingImages/phoneScreenshots/screenshot-4-add-expense.png',
   '$_listingImages/phoneScreenshots/screenshot-5-insights.png',
   'site/store/web-app.png',
+  'site/store/upi-balances.png',
   'site/store/og-card.png',
   'site/store/og-invite.png',
   '$_listingImages/featureGraphic.jpg',

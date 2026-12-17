@@ -52,9 +52,9 @@ describe("the Worker is wired up", () => {
     expect(health.status).toBe(200);
   });
 
-  /** These three run against `test/fixtures/assets`, not the real bundle — see vitest.config.ts. */
-  it("serves a deep link from the client's own document", async () => {
-    const response = await workerExports.default.fetch("https://opensplit.test/app/join/some-token");
+  /** These run against `test/fixtures/assets`, not the real bundle — see vitest.config.ts. */
+  it.each(["/app/join/some-token", "/app/g/group/e/entry/edit?from=1", "/app/profile/john.doe", "/app/assets/manage", "/app/welcome"])("serves the client shell for navigation to %s", async (path) => {
+    const response = await workerExports.default.fetch(`https://opensplit.test${path}`, { headers: { "Sec-Fetch-Mode": "navigate" } });
 
     // 200 rather than 404: go_router reads the path and decides, and it can
     // only do that if the document arrives.
@@ -62,23 +62,33 @@ describe("the Worker is wired up", () => {
     expect(await response.text()).toContain("Client shell");
   });
 
-  it("answers a missing site page with the 404 page, and a 404", async () => {
-    const response = await workerExports.default.fetch("https://opensplit.test/nonsense");
+  it("does not serve the client shell for POST requests", async () => {
+    const response = await workerExports.default.fetch("https://opensplit.test/app/welcome", { method: "POST" });
+    expect(response.status).toBe(404);
+  });
+
+  it("keeps the shell fallback when a client omits Fetch Metadata", async () => {
+    const response = await workerExports.default.fetch("https://opensplit.test/app/profile/john.doe");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("Client shell");
+  });
+
+  it.each(["no-cors", "cors", "same-origin"])("returns 404 for unmatched %s requests regardless of path", async (mode) => {
+    const headers = { "Sec-Fetch-Mode": mode };
+    const response = await workerExports.default.fetch("https://opensplit.test/app/missing.js?v=1", { headers });
+    expect(response.status).toBe(404);
+    expect(await response.text()).not.toContain("Client shell");
+    expect((await workerExports.default.fetch("https://opensplit.test/app/assets/manage", { method: "HEAD", headers })).status).toBe(404);
+  });
+
+  it.each(["/nonsense", "/application", "/app-old/join/token", "/privacy/missing"])("keeps %s outside the app fallback", async (path) => {
+    const response = await workerExports.default.fetch(`https://opensplit.test${path}`);
     const body = await response.text();
 
     expect(response.status).toBe(404);
-    // The status and the document have to disagree with each other in exactly
-    // this way: a real 404 for a crawler, a readable page for a person.
     expect(body).toContain("Not found");
     expect(body).not.toContain("Client shell");
-  });
-
-  it("does not answer a missing site page with the landing page", async () => {
-    // What `not_found_handling: "single-page-application"` would do, and it
-    // would do it to /app/join/xyz as well.
-    const response = await workerExports.default.fetch("https://opensplit.test/nonsense");
-
-    expect(await response.text()).not.toContain("Site root");
+    expect(body).not.toContain("Site root");
   });
 });
 

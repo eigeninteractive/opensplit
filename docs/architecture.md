@@ -440,10 +440,11 @@ installed Android builds and `/app/sw.js` to retire cached web installations.
 Both paths run the Worker first. Other static files bypass Worker code.
 See the [runbook](runbook.md#domains-and-redirects) for the zone rules.
 
-A path under `/app` that matches no asset is answered by the Worker with the
-client's own document, by hand. None of the platform's three `not_found_handling`
-settings answers the right document: two of them would hand `/app/join/<token>`
-the landing page or the 404 page, and that URL is what an invite link _is_.
+After static asset lookup, the Worker serves the Flutter document for
+navigations under `/app/`. Clients that omit `Sec-Fetch-Mode`, including
+invite preview crawlers, also get the document. Other fetch modes get a
+404 so missing scripts and resources don't load the shell. Flutter owns
+the route names.
 
 `site/_headers` carries cross-origin isolation for `/app/*` only — it is what
 lets `sqlite3.wasm` use `SharedArrayBuffer`, and the marketing pages at the root

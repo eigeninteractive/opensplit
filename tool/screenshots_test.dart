@@ -7,7 +7,7 @@
 // --dart-define to include light/dark form previews without changing store art.
 //
 // A widget test rather than a device capture, so anyone can rerun it after a
-// UI change and get the same five screens back, with no emulator and no
+// UI change and get the same screens back, with no emulator and no
 // account. It sits in tool/ rather than test/ so that `flutter test` does not
 // rewrite committed images on every run.
 //
@@ -67,7 +67,7 @@ const _reviewPhone = (size: Size(1080, 2400), pixelRatio: 2.625);
 const _desktop = (size: Size(2560, 1600), pixelRatio: 2.0);
 
 void main() {
-  testWidgets('screenshots', (tester) async {
+  Future<void> render(WidgetTester tester, {bool upi = false}) async {
     final today = DateTime(2026, 11, 18, 12);
     GoogleFonts.config.allowRuntimeFetching = false;
     // A tap that misses would otherwise only warn, and the picture would
@@ -81,7 +81,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final db = (await tester.runAsync(testDatabase))!;
-    final trip = (await tester.runAsync(() => _seed(db, today)))!;
+    final trip = (await tester.runAsync(() => _seed(db, today, upi: upi)))!;
 
     // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({});
@@ -117,6 +117,22 @@ void main() {
     final router = providers.read(routerProvider);
     Future<void> shoot(String name) => _capture(tester, frame, name);
 
+    Future<void> finish() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _settle(tester);
+      await tester.runAsync(db.close);
+      debugDisableShadows = true;
+    }
+
+    if (upi) {
+      router.go('/g/$trip');
+      await _settle(tester);
+      await tester.tap(find.text('Balances'));
+      await shoot('upi-balances');
+      await finish();
+      return;
+    }
+
     if (const bool.fromEnvironment('RENDER_SEARCH_REVIEW')) {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(OpenSplitApp)),
@@ -148,11 +164,8 @@ void main() {
           await _settle(tester);
         }
       }
-      await tester.pumpWidget(const SizedBox.shrink());
-      await _settle(tester);
-      await tester.runAsync(db.close);
+      await finish();
       debugDefaultTargetPlatformOverride = null;
-      debugDisableShadows = true;
       return;
     }
 
@@ -233,10 +246,7 @@ void main() {
           await _settle(tester);
         }
       }
-      await tester.pumpWidget(const SizedBox.shrink());
-      await _settle(tester);
-      await tester.runAsync(db.close);
-      debugDisableShadows = true;
+      await finish();
       return;
     }
 
@@ -357,11 +367,11 @@ void main() {
       }
     }
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await _settle(tester);
-    await tester.runAsync(db.close);
-    debugDisableShadows = true;
-  });
+    await finish();
+  }
+
+  testWidgets('screenshots', render);
+  testWidgets('UPI guide', (tester) => render(tester, upi: true));
 }
 
 void _resize(WidgetTester tester, ({Size size, double pixelRatio}) device) {
@@ -458,10 +468,10 @@ Future<void> _loadFonts() async {
   await fallback.load();
 }
 
-/// Four groups in three currencies, the first of them a trip with two.
+/// Seeds either the UPI guide example or the four store gallery groups.
 ///
 /// Returns the trip's id. Groups list newest first, so it is created last.
-Future<String> _seed(AppDatabase db, DateTime today) async {
+Future<String> _seed(AppDatabase db, DateTime today, {bool upi = false}) async {
   final uuid = Uuid(goptions: GlobalOptions(MathRNG(seed: 42)));
   var timestamp = today;
   DateTime nextTimestamp() {
@@ -522,6 +532,32 @@ Future<String> _seed(AppDatabase db, DateTime today) async {
       createdBy: paidBy,
       now: date,
     );
+  }
+
+  if (upi) {
+    final weekend = await group('Weekend in Goa', 'INR', [
+      'Asha',
+      'Ravi',
+      'Neha',
+    ]);
+    final [_, asha, ravi, neha] = weekend.members;
+    for (final (bill, category, amount, payer) in [
+      ('Stay', _Category.accommodation, 360000, asha),
+      ('Train', _Category.transit, 180000, ravi),
+      ('Lunch', _Category.restaurants, 60000, neha),
+    ]) {
+      await spend(
+        weekend.group,
+        bill,
+        category,
+        'INR',
+        amount,
+        paidBy: payer,
+        splitBetween: weekend.members,
+        daysAgo: 1,
+      );
+    }
+    return weekend.group;
   }
 
   final football = await group('Sunday football', 'GBP', [
