@@ -52,14 +52,27 @@ describe("the Worker is wired up", () => {
     expect(health.status).toBe(200);
   });
 
-  /** These three run against `test/fixtures/assets`, not the real bundle — see vitest.config.ts. */
-  it("serves a deep link from the client's own document", async () => {
-    const response = await workerExports.default.fetch("https://opensplit.test/app/join/some-token");
+  /** These run against `test/fixtures/assets`, not the real bundle — see vitest.config.ts. */
+  it.each(["/app/join/some-token", "/app/g/group/e/entry/edit?from=1", "/app/g/group.1/e/entry.2", "/app/welcome"])("serves the client shell for %s", async (path) => {
+    const response = await workerExports.default.fetch(`https://opensplit.test${path}`);
 
     // 200 rather than 404: go_router reads the path and decides, and it can
     // only do that if the document arrives.
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("Client shell");
+  });
+
+  it("does not serve the client shell for POST requests", async () => {
+    const response = await workerExports.default.fetch("https://opensplit.test/app/welcome", { method: "POST" });
+    expect(response.status).toBe(404);
+  });
+
+  it.each(["missing.js?v=1", "main.dart.wasm", "version.json", "assets/NOTICES", "canvaskit/missing", "icons/missing.png"])("returns 404 for missing /app/%s", async (file) => {
+    const url = `https://opensplit.test/app/${file}`;
+    const response = await workerExports.default.fetch(url);
+    expect(response.status).toBe(404);
+    expect(await response.text()).not.toContain("Client shell");
+    expect((await workerExports.default.fetch(url, { method: "HEAD" })).status).toBe(404);
   });
 
   it("answers a missing site page with the 404 page, and a 404", async () => {

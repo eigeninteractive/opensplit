@@ -37,15 +37,6 @@ async function age(userId: string) {
     .run();
 }
 
-/** The code the local sender printed, which is where a real one would be emailed. */
-function lastCode(log: ReturnType<typeof vi.spyOn>): string {
-  const printed = log.mock.calls.map((args: unknown[]) => String(args[0])).join("\n");
-  const codes = [...printed.matchAll(/code is (\d+)/g)];
-  const code = codes.at(-1)?.[1];
-  if (!code) throw new Error("No code was sent");
-  return code;
-}
-
 afterEach(() => vi.restoreAllMocks());
 
 describe("deleting an account with an address", () => {
@@ -65,15 +56,20 @@ describe("deleting an account with an address", () => {
   });
 
   it("goes ahead once a code sent to the account's own address is entered", async () => {
-    const log = vi.spyOn(console, "log");
     const account = await googleAccount("reauth-confirm");
     await age(account.id);
 
+    const send = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ id: "test" }));
     const started = await call("/identity/reauth", account.token, { method: "POST" });
     expect(started.status).toBe(200);
     expect(await started.json()).toEqual({ email: account.email });
 
-    const verified = await call("/identity/reauth/verify", account.token, { method: "POST", body: { code: lastCode(log) } });
+    const [url, init] = send.mock.calls[0] ?? [];
+    expect(url).toBe("https://api.resend.com/emails");
+    const message = JSON.parse(String(init?.body));
+    expect(message.to).toEqual([account.email]);
+    const code = message.subject.slice(0, 8);
+    const verified = await call("/identity/reauth/verify", account.token, { method: "POST", body: { code } });
     expect(verified.status).toBe(200);
     const session = (await verified.json()) as { account: { id: string }; token: string };
     expect(session.account.id).toBe(account.id);

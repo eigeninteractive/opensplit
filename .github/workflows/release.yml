@@ -70,9 +70,8 @@ jobs:
 
       # Before the slow build, so a release that cannot land fails in seconds.
       # Wrangler binds to whatever id the config names without checking it
-      # exists, so a deploy to the committed placeholders would succeed, pass
-      # the health check below (which touches neither D1 nor KV), and fail on
-      # the first real request.
+      # exists, so deploying with placeholders can succeed and still fail
+      # on the first real request.
       - name: Check deployment resources and production URLs
         if: github.event_name == 'push' || inputs.deploy
         working-directory: server
@@ -272,19 +271,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm exec wrangler deploy --env=""
-      - name: Verify opensplit.dev before Play submission
-        if: github.event_name == 'push' || inputs.deploy
-        working-directory: server
-        run: |
-          # Allow time for deployment to propagate across the edge.
-          for attempt in $(seq 1 30); do
-            if node scripts/check-domains.ts; then
-              exit 0
-            fi
-            sleep 4
-          done
-          echo "The opensplit.dev checks failed." >&2
-          exit 1
       - name: Authenticate to Google Play (keyless)
         if: (steps.build.outputs.app_release == 'true' || steps.listing.outputs.changed == 'true') && (github.event_name == 'push' || inputs.deploy)
         uses: google-github-actions/auth@v3

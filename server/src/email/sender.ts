@@ -1,4 +1,3 @@
-/** Sign-in codes go out through Resend (Cloudflare Email Sending needs Workers Paid). */
 export interface EmailMessage {
   to: string;
   subject: string;
@@ -6,58 +5,25 @@ export interface EmailMessage {
   html: string;
 }
 
-export interface EmailSender {
-  send(message: EmailMessage): Promise<void>;
-}
+/** Send through Resend. Only email authentication needs a configured key. */
+export async function sendEmail(apiKey: string, message: EmailMessage): Promise<void> {
+  if (!apiKey) throw new Error("Email delivery requires RESEND_API_KEY.");
 
-export class EmailNotSent extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "EmailNotSent";
-  }
-}
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: "OpenSplit <no-reply@support.opensplit.dev>",
+      to: [message.to],
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    }),
+  });
 
-/** The brand domain already verified with the provider. */
-const FROM = "OpenSplit <no-reply@support.opensplit.dev>";
-
-class ResendSender implements EmailSender {
-  constructor(private readonly apiKey: string) {}
-
-  async send(message: EmailMessage): Promise<void> {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${this.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: FROM,
-        to: [message.to],
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
-      }),
-    });
-
-    if (!response.ok) {
-      // Resend's reason, never the address.
-      throw new EmailNotSent(`Resend refused the message: ${response.status} ${await response.text()}`);
-    }
-  }
-}
-
-/** Local development without a key: the code goes to the console. */
-class ConsoleSender implements EmailSender {
-  async send(message: EmailMessage): Promise<void> {
-    console.log(`[email] to=${message.to} subject=${message.subject}`);
-    console.log(message.text);
-  }
-}
-
-export function createEmailSender(env: Env): EmailSender {
-  if (!env.RESEND_API_KEY) {
-    console.warn("[email] RESEND_API_KEY is not set; codes will be logged, not sent.");
-    return new ConsoleSender();
-  }
-  return new ResendSender(env.RESEND_API_KEY);
+  // Provider error bodies can include personal information.
+  if (!response.ok) throw new Error(`Resend refused the message (HTTP ${response.status}).`);
 }

@@ -8,7 +8,7 @@ import { drizzle } from "drizzle-orm/d1";
 import * as authSchema from "./auth-schema";
 import { nextProfileVersion, profileVersion } from "./db/d1/profile-version";
 import { profiles } from "./db/d1/schema";
-import { createEmailSender } from "./email/sender";
+import { sendEmail } from "./email/sender";
 import { signInCodeMessage } from "./email/sign-in-code";
 import { handOverGuest } from "./forget";
 import { authBasePath } from "./paths";
@@ -25,8 +25,6 @@ import { authBasePath } from "./paths";
 export const SESSION_LIFETIME = 60 * 60 * 24 * 365;
 
 export function build(env: Env) {
-  const email = createEmailSender(env);
-
   return betterAuth({
     database: drizzleAdapter(drizzle(env.DB, { relations: authSchema.authRelations }), { provider: "sqlite", schema: authSchema }),
     secret: env.BETTER_AUTH_SECRET,
@@ -86,7 +84,7 @@ export function build(env: Env) {
         // Attaching an address to the session in hand: how a guest keeps their groups.
         changeEmail: { enabled: true },
         async sendVerificationOTP({ email: address, otp }) {
-          await email.send(signInCodeMessage(address, otp));
+          await sendEmail(env.RESEND_API_KEY, signInCodeMessage(address, otp));
         },
       }),
 

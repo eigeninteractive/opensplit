@@ -83,15 +83,18 @@ app.get("/app/sw.js", async (c) => {
   });
 });
 
-/**
- * No asset matched. A path under `/app` is a client deep link such as
- * `/app/join/:token`, answered with the client's own document (none of the
- * platform's `not_found_handling` modes picks that document), with a join
- * link's preview naming its group; anything else is the 404 page.
- */
+// Assets are served first. A missing bundle file must never get the Flutter
+// shell, even for extensionless files such as assets/NOTICES.
+function isClientRoute(path: string) {
+  if (path === "/app") return true;
+  if (!path.startsWith("/app/") || /^\/app\/(assets|canvaskit|icons)\//.test(path)) return false;
+  // Group and entry IDs are opaque and may contain dots.
+  return !/\.[^/]+$/.test(path) || /^\/app\/g\/[^/]+(?:\/e\/[^/]+)?$/.test(path);
+}
+
 app.all("*", async (c) => {
   const url = new URL(c.req.url);
-  if (url.pathname === "/app" || url.pathname.startsWith("/app/")) {
+  if ((c.req.method === "GET" || c.req.method === "HEAD") && isClientRoute(url.pathname)) {
     const token = c.req.method === "GET" ? joinToken(url.pathname) : null;
     // An invite can expire or be revoked without the static shell changing.
     // Its preview must not reuse the shell's conditional response or ETag.

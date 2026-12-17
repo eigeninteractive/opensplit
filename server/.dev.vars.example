@@ -6,6 +6,7 @@
 BETTER_AUTH_SECRET="a-long-random-string-for-local-development-only"
 GOOGLE_CLIENT_ID=""
 GOOGLE_CLIENT_SECRET=""
+# Leave empty to disable email sign-in. A configured key sends real emails.
 RESEND_API_KEY=""
 FCM_PROJECT_ID=""
 FCM_SERVICE_ACCOUNT=""

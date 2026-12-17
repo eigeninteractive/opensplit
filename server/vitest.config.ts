@@ -52,6 +52,9 @@ export default defineConfig({
           if (url.hostname === "www.googleapis.com" && url.pathname === "/oauth2/v3/certs") {
             return Response.json({ keys: [publicJwk] });
           }
+          if (url.href === "https://api.resend.com/emails" && request.method === "POST") {
+            return Response.json({ id: "test" });
+          }
           return new Response(`Refusing an un-mocked outbound request to ${url.href}`, { status: 502 });
         },
 
@@ -65,7 +68,7 @@ export default defineConfig({
           BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-to-not-warn",
           GOOGLE_CLIENT_ID: "test-google-client-id.apps.googleusercontent.com",
           GOOGLE_CLIENT_SECRET: "test-google-client-secret",
-          RESEND_API_KEY: "",
+          RESEND_API_KEY: "test-only",
           FCM_PROJECT_ID: "",
           FCM_SERVICE_ACCOUNT: "",
         },

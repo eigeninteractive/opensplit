@@ -20,7 +20,7 @@ A manual **Release** run deploys only when **deploy** is checked.
 | D1, KV, Durable Objects | files under `server/.wrangler/state`            | your Cloudflare account                                                 |
 | Secrets                 | `server/.dev.vars` (gitignored)                 | stored against the Worker; the first deploy, then `wrangler secret put` |
 | Google sign-in          | off: no client in `.dev.vars`                   | the Google OAuth web client                                             |
-| Sign-in codes           | printed in the Worker's terminal                | emailed by Resend                                                       |
+| Sign-in codes           | off by default, mocked in tests                 | emailed by Resend                                                       |
 | Push                    | skipped: no FCM credentials                     | sent through FCM                                                        |
 | Rate limits             | raised out of the way                           | the real ones                                                           |
 | Web client's API        | the page's origin, `http://localhost:8787`      | the page's origin, the domain                                           |
@@ -106,9 +106,10 @@ restarting Wrangler refreshes its asset manifest instead of retaining 404s for
 the replaced files. If the browser offers an update, use **Restart** to switch
 its service worker to the rebuilt release.
 
-- **Signing in.** Continue as a guest, or use an email address: the code is
-  printed in the `pnpm dev` terminal. Google sign-in has no credentials
-  locally and fails.
+- **Signing in.** Continue as a guest. To test real email delivery, set a
+  Resend key with sending access to `support.opensplit.dev` in
+  `server/.dev.vars` and restart Wrangler. Google sign-in has no credentials
+  locally by default.
 - **Two people.** Use a second browser profile or a private window, since each
   has its own session and its own local database. An invite link made in one
   opens in the other, because the web mints links under its own origin.
@@ -253,9 +254,8 @@ API_BASE_URL=https://opensplit.dev LINK_HOST=opensplit.dev pnpm check:deploy-con
 ```
 
 The release workflow runs the same check and refuses to deploy while either id
-is still a placeholder, because Wrangler would otherwise bind to a database
-that does not exist, pass the health check (which touches neither), and fail
-on the first real request.
+is still a placeholder. Wrangler can accept a binding to a nonexistent
+database and fail on the first real request.
 
 KV holds only derived, rebuildable things: a blob of exchange rates per month,
 and the FCM access token. Losing it costs one cron run.
@@ -436,8 +436,8 @@ A push to `main` runs `.github/workflows/release.yml`:
    are packaged independently, even without an app version bump.
 5. `wrangler d1 migrations apply opensplit --remote`: whatever is pending.
 6. `wrangler deploy`: the script and the bundle, together, as one version.
-7. Primary site health, invite and App Links checks, then any pending Play
-   upload. An app release goes to production with status `completed` and its release notes. Changed listing
+7. Any pending Play upload. An app release goes to production with status
+   `completed` and its release notes. Changed listing
    content accompanies the bundle, or uses a listing-only upload if there is
    no app release. Unchanged listing text and artwork are not resubmitted.
    Google review and managed publishing still apply.
@@ -823,12 +823,13 @@ curl -sI $base/                                # 200, the landing page
 curl -sI $base/privacy                         # 200, not a redirect
 curl -sI $base/app/ | grep -i cross-origin     # both isolation headers
 curl -sI $base/app/g/does-not-exist-yet        # 200 and text/html: the shell
+curl -sI $base/app/missing.js                  # 404 for a missing asset
 curl -sI $base/.well-known/assetlinks.json     # 200 application/json, no redirect
 curl -s "$api_base/reference" | head -c 200    # currencies and categories
 ```
 
-`/api/health` proves the script deployed, not that D1 is bound, since it
-touches no database. A guest sign-in does, writing a user and a session:
+`/api/health` confirms a Worker is responding. It does not check the
+deployed version or D1. A guest sign-in exercises D1 by writing a user and a session:
 
 ```sh
 token=$(curl -s -X POST $api_base/identity/guest | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
@@ -969,9 +970,9 @@ open at the same path on the new site. Retain the old host for cached redirects.
 The earlier `opensplit.web.app` and `opensplit-app.web.app` addresses and
 their `.firebaseapp.com` equivalents use [Firebase Hosting](../legacy-domains/README.md)
 redirects deployed separately. The Firebase project also hosts FCM and
-Google OAuth clients. From the repository root, check Cloudflare with
-`pnpm --dir server exec node scripts/check-domains.ts --redirects` or use
-`--firebase` to include the Firebase sites.
+Google OAuth clients. After changing redirect rules, check an example like
+`curl -sI 'https://opensplit.web.app/app/join/example?ref=test'` on each
+alias. Expect a single 301 to the same path and query on `opensplit.dev`.
 
 ---
 

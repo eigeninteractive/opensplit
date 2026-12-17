@@ -440,10 +440,10 @@ installed Android builds and `/app/sw.js` to retire cached web installations.
 Both paths run the Worker first. Other static files bypass Worker code.
 See the [runbook](runbook.md#domains-and-redirects) for the zone rules.
 
-A path under `/app` that matches no asset is answered by the Worker with the
-client's own document, by hand. None of the platform's three `not_found_handling`
-settings answers the right document: two of them would hand `/app/join/<token>`
-the landing page or the 404 page, and that URL is what an invite link _is_.
+The Worker serves the Flutter document for client routes such as
+`/app/join/<token>`. Missing bundle files and requests for missing resources
+in the app's static directories return 404. Cloudflare's built-in fallback
+would serve the site root or the 404 page for invite links.
 
 `site/_headers` carries cross-origin isolation for `/app/*` only — it is what
 lets `sqlite3.wasm` use `SharedArrayBuffer`, and the marketing pages at the root
