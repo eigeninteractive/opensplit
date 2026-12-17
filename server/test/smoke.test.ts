@@ -75,23 +75,14 @@ describe("the Worker is wired up", () => {
     expect((await workerExports.default.fetch(url, { method: "HEAD" })).status).toBe(404);
   });
 
-  it("answers a missing site page with the 404 page, and a 404", async () => {
-    const response = await workerExports.default.fetch("https://opensplit.test/nonsense");
+  it.each(["/nonsense", "/application", "/app-old/join/token", "/privacy/missing"])("keeps %s outside the app fallback", async (path) => {
+    const response = await workerExports.default.fetch(`https://opensplit.test${path}`);
     const body = await response.text();
 
     expect(response.status).toBe(404);
-    // The status and the document have to disagree with each other in exactly
-    // this way: a real 404 for a crawler, a readable page for a person.
     expect(body).toContain("Not found");
     expect(body).not.toContain("Client shell");
-  });
-
-  it("does not answer a missing site page with the landing page", async () => {
-    // What `not_found_handling: "single-page-application"` would do, and it
-    // would do it to /app/join/xyz as well.
-    const response = await workerExports.default.fetch("https://opensplit.test/nonsense");
-
-    expect(await response.text()).not.toContain("Site root");
+    expect(body).not.toContain("Site root");
   });
 });
 

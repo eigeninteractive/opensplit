@@ -83,30 +83,26 @@ app.get("/app/sw.js", async (c) => {
   });
 });
 
-// Assets are served first. A missing bundle file must never get the Flutter
-// shell, even for extensionless files such as assets/NOTICES.
-function isClientRoute(path: string) {
-  if (path === "/app") return true;
-  if (!path.startsWith("/app/") || /^\/app\/(assets|canvaskit|icons)\//.test(path)) return false;
-  // Group and entry IDs are opaque and may contain dots.
-  return !/\.[^/]+$/.test(path) || /^\/app\/g\/[^/]+(?:\/e\/[^/]+)?$/.test(path);
-}
+// Cloudflare has already tried static assets. Reserve the bundle directories
+// and filenames for real files. Group and entry IDs under /g/ may contain dots.
+app.get("/app/*", async (c) => {
+  const path = c.req.path;
+  if (/^\/app\/(assets|canvaskit|icons)\//.test(path)) return c.notFound();
+  if (!path.startsWith("/app/g/") && path.includes(".")) return c.notFound();
 
-app.all("*", async (c) => {
-  const url = new URL(c.req.url);
-  if ((c.req.method === "GET" || c.req.method === "HEAD") && isClientRoute(url.pathname)) {
-    const token = c.req.method === "GET" ? joinToken(url.pathname) : null;
-    // An invite can expire or be revoked without the static shell changing.
-    // Its preview must not reuse the shell's conditional response or ETag.
-    const shell = await c.env.ASSETS.fetch(new Request(new URL("/app/", url.origin), { headers: token ? undefined : c.req.raw.headers }));
-    if (!token) return shell;
-    const document = new Response(shell.body, shell);
-    document.headers.delete("ETag");
-    document.headers.set("Cache-Control", "private, no-store");
-    return withLinkPreview(c, token, document);
-  }
+  const token = c.req.method === "GET" ? joinToken(path) : null;
+  // An invite can expire or be revoked without the static shell changing.
+  // Its preview must not reuse the shell's conditional response or ETag.
+  const shell = await c.env.ASSETS.fetch(new Request(new URL("/app/", c.req.url), { headers: token ? undefined : c.req.raw.headers }));
+  if (!token) return shell;
+  const document = new Response(shell.body, shell);
+  document.headers.delete("ETag");
+  document.headers.set("Cache-Control", "private, no-store");
+  return withLinkPreview(c, token, document);
+});
 
-  const notFound = await c.env.ASSETS.fetch(new Request(new URL("/404.html", url.origin)));
+app.notFound(async (c) => {
+  const notFound = await c.env.ASSETS.fetch(new Request(new URL("/404.html", c.req.url)));
   if (notFound.status === 200) return new Response(notFound.body, { status: 404, headers: notFound.headers });
   return c.text("Not found", 404);
 });
