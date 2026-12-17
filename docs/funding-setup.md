@@ -27,5 +27,5 @@ project.
 Keep one list on the support page for people who help with testing, feedback,
 documentation, code or funding. Use their chosen name or handle and give them a
 chance to opt out before publishing it. Respect provider privacy choices and
-honor corrections and removal requests sent to `hello@eigeninteractive.com`.
+honor corrections and removal requests sent to `hello@opensplit.dev`.
 Keep billing names, payment amounts and contact details private.

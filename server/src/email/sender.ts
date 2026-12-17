@@ -18,7 +18,7 @@ export class EmailNotSent extends Error {
 }
 
 /** The brand domain already verified with the provider. */
-const FROM = "OpenSplit <no-reply@support.eigeninteractive.com>";
+const FROM = "OpenSplit <no-reply@support.opensplit.dev>";
 
 class ResendSender implements EmailSender {
   constructor(private readonly apiKey: string) {}

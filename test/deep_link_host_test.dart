@@ -150,7 +150,7 @@ void _legalPages() {
       );
       expect(
         page,
-        contains('hello@eigeninteractive.com'),
+        contains('hello@opensplit.dev'),
         reason:
             'site/$name.html has no contact address, which Play requires a '
             'privacy policy to carry',

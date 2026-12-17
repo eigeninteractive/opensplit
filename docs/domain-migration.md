@@ -41,6 +41,10 @@ version to Play production. Coordinate these changes in one release window.
 5. Tell web users to finish syncing and save guest accounts with Google or
    email at the old address. Keep a signed-in browser profile, a guest profile,
    a test group invite and an older signed Android install for acceptance.
+6. Check that Cloudflare forwards `hello@opensplit.dev` to a monitored inbox.
+   Confirm `support.opensplit.dev` is verified in Resend and the production
+   key can send from that subdomain. Keep the previous sender authorized
+   until the new release is working.
 
 ## Cutover
 
@@ -114,7 +118,19 @@ return 200 and JSON directly. Never paste a real token into public preview tools
 | Funding                               | Check [Buy Me a Coffee](https://buymeacoffee.com/seenuklabs), [Ko-fi](https://ko-fi.com/seenuklabs), [Liberapay](https://liberapay.com/seenuklabs/) and [Razorpay](https://rzp.io/rzp/opensplit) page descriptions, website fields, checkout return links and receipts. Use `/support` for OpenSplit contributions. Keep existing payment handles and the distinction between OpenSplit and wider EigenInteractive work. Verify [funding manifest provenance](funding-setup.md). |
 | F-Droid and directories               | Update the upstream fdroiddata listing or pending submission, website and Donate fields. Check any app catalogs, launch posts, community bookmarks and grant applications.                                                                                                                                                                                                                                                                                                       |
 | Personal and company channels         | Update seenuk.com, EigenInteractive project pages, GitHub profile links, LinkedIn, X, video descriptions, QR codes, pinned posts, documentation, email signatures and any uptime monitors.                                                                                                                                                                                                                                                                                       |
-| Email                                 | The current contact mailbox and verified Resend sender remain in service. To adopt `hello@opensplit.dev`, first configure forwarding or a mailbox, test replies and keep the old alias. Verify a sending subdomain with Resend and test delivery before changing the sender in code.                                                                                                                                                                                             |
+| Email                                 | Keep the old contact address working for previous listings and correspondence. Check delivery of a sign-in code from `no-reply@support.opensplit.dev` after deployment.                                                                                                                                                                                                                                                                                                          |
+
+### Google Auth Platform branding
+
+Once the new pages are public, set the homepage to `https://opensplit.dev/`,
+privacy policy to `https://opensplit.dev/privacy` and terms of service to
+`https://opensplit.dev/terms`. Keep `opensplit.dev` and `eigeninteractive.com`
+authorized for the active OAuth clients. Check all clients before removing
+unused Firebase or Supabase entries. Redirect-only aliases do not need OAuth.
+
+Review **View issues**, confirm domain ownership with a project owner or
+editor, and follow [Google's brand verification steps](https://developers.google.com/identity/verification/authentication-verification).
+Publish the approved branding. Keep a monitored developer contact for Google.
 
 If a problem appears after the first permanent redirects, keep both origins
 reachable. Fix routing or OAuth in place. A redirect back to the previous host

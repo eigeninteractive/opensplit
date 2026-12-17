@@ -298,9 +298,14 @@ to this app.
 
 ### 3. Resend
 
-`support.eigeninteractive.com` is already a verified sending domain. Create an
-API key scoped to sending only. The message and the sending address are in
-`server/src/email/sender.ts`; the address is deliberately not configurable.
+Verify `support.opensplit.dev` in Resend. The production `RESEND_API_KEY`
+must have sending permission for that subdomain. The sign-in code sender
+is `OpenSplit <no-reply@support.opensplit.dev>` in `server/src/email/sender.ts`.
+If you rotate the key, update the Worker secret as well.
+
+Incoming support requests go to `hello@opensplit.dev` through Cloudflare
+Email Routing. Test forwarding from a separate mailbox and check delivery
+of a sign-in code independently.
 
 ### 4. Firebase Cloud Messaging
 

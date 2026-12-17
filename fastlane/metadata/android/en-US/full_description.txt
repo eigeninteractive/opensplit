@@ -28,4 +28,4 @@ OpenSplit is open source under the AGPL-3.0 licence. There are no analytics SDKs
 
 Try the web app: https://opensplit.dev/app/
 Read the source and report issues: https://github.com/eigeninteractive/opensplit
-Get help: hello@eigeninteractive.com
+Get help: hello@opensplit.dev
