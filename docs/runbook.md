@@ -274,14 +274,12 @@ secret are the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` secrets below, and
 its id is also `GOOGLE_WEB_CLIENT_ID` in `env/app.json`, so it is in every
 build: replace the secret, never the client. Google shows a secret only when it
 is made, so a lost one is replaced by _Add secret_ on the client, put in with
-`wrangler secret put`, and then the old one disabled. Keep both pairs of
-authorized redirect URIs and JavaScript origins for existing web sessions.
+`wrangler secret put`, and then the old one disabled. Use the production
+Worker's `APP_ORIGIN` for the JavaScript origin and callback.
 
 ```
 https://opensplit.dev/api/v1/auth/callback/google
 https://opensplit.dev                                           (JavaScript origin)
-https://opensplit.eigeninteractive.com/api/v1/auth/callback/google
-https://opensplit.eigeninteractive.com                          (JavaScript origin)
 ```
 
 The path uses `authBasePath`, derived from `apiBasePath` in `server/src/paths.ts`, and
@@ -951,8 +949,10 @@ APK can use the debug key for testing on your phone.
 
 Follow the [domain migration checklist](domain-migration.md) for the
 `opensplit.dev` cutover. Keep the previous hostname bound to this Worker.
-A blanket redirect would strand web guests, break installed API clients
-and interfere with Android verification.
+All web sessions redirect to the new site. The previous host still handles
+Android API requests and App Links verification, and serves a final update
+at `/app/sw.js` that unregisters the old offline worker. A blanket redirect
+would break these exceptions.
 
 `opensplit.web.app` and `opensplit-app.web.app` are Firebase Hosting sites that
 301 to this domain, path and query intact, for the links and App Links that

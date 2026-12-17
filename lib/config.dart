@@ -23,14 +23,8 @@ const String linkHost = String.fromEnvironment(
   defaultValue: 'opensplit.dev',
 );
 
-/// Whether this browser still holds its data on the previous origin.
-bool get onPreviousSite =>
-    kIsWeb && Uri.base.origin == 'https://opensplit.eigeninteractive.com';
-
-/// Share production links even from an older browser session. A local
-/// Worker still shares its own links so development stays self-contained.
-String get linkOrigin =>
-    kIsWeb && !onPreviousSite ? Uri.base.origin : 'https://$linkHost';
+/// A local Worker shares its own links so development stays self-contained.
+String get linkOrigin => kIsWeb ? Uri.base.origin : 'https://$linkHost';
 
 /// The public policy pages, served from the same host as the web app.
 String get privacyPolicyUrl => 'https://$linkHost/privacy';

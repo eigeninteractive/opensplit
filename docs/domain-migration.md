@@ -20,9 +20,10 @@ version to Play production. Coordinate these changes in one release window.
 2. In Google Auth Platform, add `opensplit.dev` to authorized domains. Keep
    the same web client ID. Add JavaScript origin `https://opensplit.dev` and
    [exact redirect URI](https://developers.google.com/identity/protocols/oauth2/web-server)
-   `https://opensplit.dev/api/v1/auth/callback/google`. Keep the previous pair
-   for in-flight sign-ins and guests saving their accounts. Check any HTTP
-   referrer restrictions on the Firebase web API key for both hosts.
+   `https://opensplit.dev/api/v1/auth/callback/google`. Check any HTTP referrer
+   restrictions on the Firebase web API key for the new host. The Worker
+   uses one production `APP_ORIGIN=https://opensplit.dev` for all requests.
+   Anyone mid-sign-in during the move may need to start again there.
 3. In the same Cloudflare account, confirm all three zones are active. Review
    existing DNS and redirect rules, especially the records already answering
    for `opensplit.in`. Preserve unrelated records and remove only confirmed
@@ -38,9 +39,11 @@ version to Play production. Coordinate these changes in one release window.
    set `API_BASE_URL=https://opensplit.dev` and `LINK_HOST=opensplit.dev`.
    Match these in each maintainer's ignored `env/app.json`. The release checks
    both variables against the Worker origin before deploying.
-5. Tell web users to finish syncing and save guest accounts with Google or
-   email at the old address. Keep a signed-in browser profile, a guest profile,
-   a test group invite and an older signed Android install for acceptance.
+5. Keep a signed-in browser profile, a guest profile, a test group invite
+   and an older signed Android install for acceptance. Redirects take effect
+   for everyone at deployment. There is no guest recovery window. Only
+   previously linked accounts can sign back in and retrieve synced groups.
+   Guest sessions and local edits do not transfer to the new domain.
 6. Check that Cloudflare forwards `hello@opensplit.dev` to a monitored inbox.
    Confirm `support.opensplit.dev` is verified in Resend and the production
    key can send from that subdomain. Keep the previous sender authorized
@@ -67,11 +70,10 @@ version to Play production. Coordinate these changes in one release window.
 | Request                                                                 | Expected result                                                                |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `opensplit.in`, `www.opensplit.in`, `www.opensplit.dev`, Firebase sites | Public links go straight to the same path and query on `https://opensplit.dev` |
-| `opensplit.eigeninteractive.com`                                        | Same permanent redirect for public pages and fresh app visits                  |
-| Previous host at `/api/*`                                               | Same API, including authenticated writes and Google callbacks                  |
+| `opensplit.eigeninteractive.com`                                        | Same redirect for all web visits, including existing sessions                  |
+| Previous host at `/api/*`                                               | API access for installed Android clients, including authenticated writes       |
 | Previous host at `/.well-known/assetlinks.json`                         | Direct JSON for verified Android links, just like the primary host             |
-| Previous web session at `/app/`                                         | Original browser storage remains available, with a migration notice in Groups  |
-| Previous service worker and precache                                    | Update on their original host and keep offline access                          |
+| Previous host at `/app/sw.js`                                           | Final update unregisters the old service worker and reloads controlled tabs    |
 
 The redirect uses 301 for GET and HEAD. Cloudflare uses 308 for other methods
 on redirecting paths. The Worker runs before assets so static files follow the
@@ -98,14 +100,13 @@ return 200 and JSON directly. Never paste a real token into public preview tools
 - Verify [both Android hosts](runbook.md#android-app-links) on a Play-signed
   install. Check an old build still syncs an edit, then upgrade in place and
   open both old and new invites. Older builds may open new links in a browser.
-- In the old browser, sync a queued change and save the guest account before
-  switching. Sign in on the new domain with the same account and compare
-  balances. Never clear the old site's data to force a move. Cookies, local
-  edits, notification permissions and installed PWAs belong to their origin.
-  Re-enable notifications and install the new PWA after confirming the data.
-  A cached app may need a refresh or the Restart prompt to receive the update.
-- Test email sign-in and the Google callback from each supported origin.
-  Check the wordmark in the email and the web app's offline reload on a phone.
+- Check that the old app redirects both browser profiles, including an
+  installed offline shell once it checks for updates online. Verify that an
+  old invite opens the same path and query on the new site.
+- Sign in again on `opensplit.dev` with the same linked account and compare
+  synced balances. Re-enable notifications and install the new PWA there.
+  Check email sign-in, the wordmark in the email, the Google callback and
+  offline reload on a phone.
 
 ## Update external listings
 
@@ -124,9 +125,11 @@ return 200 and JSON directly. Never paste a real token into public preview tools
 
 Once the new pages are public, set the homepage to `https://opensplit.dev/`,
 privacy policy to `https://opensplit.dev/privacy` and terms of service to
-`https://opensplit.dev/terms`. Keep `opensplit.dev` and `eigeninteractive.com`
-authorized for the active OAuth clients. Check all clients before removing
-unused Firebase or Supabase entries. Redirect-only aliases do not need OAuth.
+`https://opensplit.dev/terms`. Keep `opensplit.dev` authorized.
+Once sign-in works there, remove the old OpenSplit origin and callback
+from the web client. Check all clients before removing any unused authorized
+domains, including EigenInteractive, Firebase or Supabase entries.
+Redirect-only aliases do not need OAuth.
 
 Review **View issues**, confirm domain ownership with a project owner or
 editor, and follow [Google's brand verification steps](https://developers.google.com/identity/verification/authentication-verification).
@@ -135,4 +138,5 @@ Publish the approved branding. Keep a monitored developer contact for Google.
 If a problem appears after the first permanent redirects, keep both origins
 reachable. Fix routing or OAuth in place. A redirect back to the previous host
 can loop with cached 301s. Restoring only the old Worker can also strand new
-sessions, so verify sign-in, sync and invites on both origins after recovery.
+sessions. Verify sign-in and sync on the primary site, API access from old
+Android builds and invites from both hosts after recovery.

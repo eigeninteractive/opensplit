@@ -5,7 +5,6 @@ import type { z } from "zod";
 import { groupFor } from "./api/invites";
 import { group } from "./api/routing";
 import type { AppEnv } from "./context";
-import { previousOrigin, primaryOrigin } from "./domains";
 import type { LinkPreviewSchema } from "./schemas/ledger";
 
 type LinkPreview = z.infer<typeof LinkPreviewSchema>;
@@ -51,8 +50,7 @@ export async function withLinkPreview(c: Context<AppEnv>, token: string, documen
   }
   if (!link || link.isRevoked || link.isExpired) return document;
 
-  const requested = new URL(c.req.url).origin;
-  const origin = requested === previousOrigin ? primaryOrigin : requested;
+  const origin = new URL(c.req.url).origin;
   const { title, description } = previewText(link);
   const image = `${origin}/store/og-invite.png`;
   const alt = "OpenSplit: you're invited to a group.";

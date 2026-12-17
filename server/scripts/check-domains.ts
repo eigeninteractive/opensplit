@@ -38,8 +38,12 @@ if (process.argv.includes("--firebase")) {
 await Promise.all([
   checkClient(primary),
   checkClient(previous),
+  direct(`${previous}/app/sw.js`).then(async (script) => {
+    assert.match(script.headers.get("content-type") ?? "", /javascript/i);
+    assert.ok((await script.text()).includes("registration.unregister()"), "Missing final service worker update");
+  }),
   ...aliases.flatMap((host) => [checkRedirect(host, "/"), checkRedirect(host, invite)]),
   direct(primary).then(async (page) => assert.ok((await page.text()).includes(`rel="canonical" href="${primary}/"`), "Missing homepage canonical")),
   direct(primary + invite).then(async (page) => assert.ok((await page.text()).includes('name="robots" content="noindex"'), "Missing invite shell")),
 ]);
-console.log("Verified production health, canonical URL, invite routing and Android App Links.");
+console.log("Verified production health, canonical URL, invite routing, previous service worker update and Android App Links.");

@@ -1,7 +1,6 @@
 import '../../application/backend_providers.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,7 +8,6 @@ import '../../application/ledger_providers.dart';
 import '../../application/preferences_providers.dart';
 import '../../application/session_providers.dart';
 import '../../application/sync_providers.dart';
-import '../../config.dart';
 import '../../data/local/database.dart';
 import '../../data/repositories/drift_group_repository.dart';
 import '../../domain/avatar.dart';
@@ -27,7 +25,6 @@ import '../../domain/money_format.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/folded_section.dart';
 import '../widgets/group_standing.dart';
-import '../widgets/inline_notice.dart';
 import '../widgets/link_account_prompt.dart';
 import '../widgets/offline_indicator.dart';
 import '../widgets/page_body.dart';
@@ -190,10 +187,7 @@ abstract final class _GroupList {
         children: [
           const UnsyncedChangesBanner(padding: _noticeGap),
           const ConflictingEditBanner(padding: _noticeGap),
-          if (onPreviousSite)
-            const Padding(padding: _noticeGap, child: _DomainNotice())
-          else
-            const LinkAccountPrompt(padding: _noticeGap),
+          const LinkAccountPrompt(padding: _noticeGap),
           const SyncStatusBanner(padding: _noticeGap),
         ],
       ),
@@ -394,48 +388,5 @@ class _EmptyState extends ConsumerWidget {
       _ => 'No groups yet',
     };
     return EmptyState(icon: Icons.groups_outlined, title: title);
-  }
-}
-
-/// A guest's only session and any queued edits belong to this browser origin.
-class _DomainNotice extends ConsumerWidget {
-  const _DomainNotice();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final account = ref.watch(sessionControllerProvider);
-    if (account == null) return const SizedBox.shrink();
-    final guest = account.isAnonymous;
-    return InlineNotice(
-      icon: Icons.language,
-      title: 'OpenSplit has moved to $linkHost',
-      message: guest
-          ? 'Save your guest account here with Google or email so you can '
-                'sign in at the new address.'
-          : 'Wait for your changes to sync here, then sign in with the '
-                'same account at the new address. Only synced changes '
-                'will appear there.',
-      actions: [
-        if (guest)
-          FilledButton(
-            onPressed: ref.watch(requiresAppUpdateProvider)
-                ? null
-                : () => context.push('/account/save'),
-            child: const Text('Save my account'),
-          )
-        else
-          FilledButton(
-            onPressed: () async {
-              final opened = await launchUrl(Uri.parse('$linkOrigin/app/'));
-              if (!opened && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Could not open $linkHost')),
-                );
-              }
-            },
-            child: const Text('Open $linkHost'),
-          ),
-      ],
-    );
   }
 }

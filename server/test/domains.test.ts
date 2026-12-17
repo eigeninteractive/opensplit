@@ -1,7 +1,7 @@
 import { exports as workerExports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
-import { apiBasePath, authBasePath } from "../src/paths";
+import { apiBasePath } from "../src/paths";
 import type { IdentityOutcome } from "../src/schemas/identity";
 import { randomIp } from "./session";
 
@@ -29,7 +29,7 @@ describe("production domains", () => {
     expect((await request("https://opensplit.in/api/health", { method: "POST" })).status).toBe(308);
   });
 
-  it("keeps an existing browser session and accepts its Android token across the upgrade", async () => {
+  it("redirects even a signed-in browser and accepts Android tokens across the upgrade", async () => {
     const guest = await request(`${previous}${apiBasePath}/identity/guest`, { method: "POST", headers: { "CF-Connecting-IP": randomIp() } });
     expect(guest.status).toBe(200);
     const { token, account } = (await guest.json()) as IdentityOutcome;
@@ -42,28 +42,33 @@ describe("production domains", () => {
       const session = await request(`${host}${apiBasePath}/identity/session`, { headers: { Authorization: `Bearer ${token}` } });
       expect(await session.json()).toMatchObject({ account });
     }
-    const headers = { Cookie: cookie };
-    const home = await request(`${previous}/app/`, { headers });
-    expect(await home.text()).toContain("Client shell");
-    expect((await request(`${previous}/privacy`, { headers })).status).toBe(301);
-    const sync = await request(`${previous}${apiBasePath}/sync`, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ groups: [], limit: 200 }) });
+    for (const path of ["/app/", "/app/join/abc_123?from=%2Fapp", "/app/main.dart.js", "/icons/Icon-192.png"]) {
+      const response = await request(previous + path, { headers: { Cookie: cookie } });
+      expect(response.status).toBe(301);
+      expect(response.headers.get("Location")).toBe(primary + path);
+    }
+    const sync = await request(`${previous}${apiBasePath}/sync`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ groups: [], limit: 200 }),
+    });
     expect(sync.status).toBe(200);
-    const signedOut = await request(`${previous}/app/`);
-    expect(signedOut.headers.get("Cache-Control")).toContain("no-store");
-    expect((await request(`${previous}/app/`, { headers: { "X-OpenSplit-Precache": "1" } })).status).toBe(200);
   });
 
-  it("keeps Google state on the old host during recovery and rejects cross-origin callbacks", async () => {
-    const start = (origin: string) =>
-      request(`${previous}${apiBasePath}/identity/google/redirect`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Origin: previous },
-        body: JSON.stringify({ callbackUrl: `${origin}/app/welcome`, allowSignIn: false }),
-      });
-    expect((await start(primary)).status).toBe(400);
-    const result = await start(previous);
-    expect(result.status).toBe(200);
-    const { url } = (await result.json()) as { url: string };
-    expect(new URL(url).searchParams.get("redirect_uri")).toBe(`${previous}${authBasePath}/callback/google`);
+  it("retires the previous service worker without redirecting its update request", async () => {
+    const response = await request(`${previous}/app/sw.js?version=old`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toContain("javascript");
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
+    expect(await response.text()).toContain("registration.unregister()");
+  });
+
+  it("rejects the previous web origin as an OAuth return address", async () => {
+    const response = await request(`${previous}${apiBasePath}/identity/google/redirect`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: previous },
+      body: JSON.stringify({ callbackUrl: `${previous}/app/welcome`, allowSignIn: false }),
+    });
+    expect(response.status).toBe(400);
   });
 });

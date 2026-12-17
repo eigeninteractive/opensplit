@@ -6,7 +6,7 @@ What changed in each version of the app, newest first. The format is
 
 ## [4.4.4] - 2026-12-17
 ### Changed
-- OpenSplit has moved to opensplit.dev. Older invites still work. If you use the old web app as a guest, save your account there before signing in at the new address.
+- OpenSplit has moved to opensplit.dev. Older invites still work. Sign in again on the web to see your synced groups. Web guest sessions do not transfer.
 
 ## [4.4.3] - 2026-12-14
 ### Fixed

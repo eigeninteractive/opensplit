@@ -1,5 +1,5 @@
 import { app } from "./app";
-import { domainRedirect, previousOrigin } from "./domains";
+import { domainResponse } from "./domains";
 import { housekeeping, refreshRates } from "./scheduled";
 
 export { Fx } from "./do/fx/index";
@@ -13,15 +13,10 @@ export { Group } from "./do/group";
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const redirect = domainRedirect(request, url);
-    if (redirect) return redirect;
+    const response = domainResponse(request, url);
+    if (response) return response;
 
-    if (url.pathname.startsWith("/api/")) {
-      // OAuth state and session cookies stay on the initiating host. Never
-      // derive a trusted origin from an arbitrary Host or Forwarded header.
-      const bindings = url.origin === previousOrigin ? { ...env, APP_ORIGIN: previousOrigin } : env;
-      return app.fetch(request, bindings, ctx);
-    }
+    if (url.pathname.startsWith("/api/")) return app.fetch(request, env, ctx);
 
     const asset = await env.ASSETS.fetch(request);
     if (asset.status !== 404) return asset;

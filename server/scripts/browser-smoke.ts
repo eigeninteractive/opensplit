@@ -5,6 +5,8 @@ import { createServer } from "node:http";
 import { test } from "node:test";
 import { chromium, type Page, webkit } from "playwright";
 
+import { domainResponse, primaryOrigin } from "../src/domains.ts";
+
 const origin = `http://127.0.0.1:${process.env.PORT ?? 8787}`;
 
 // Flutter paints into a canvas. Enable its accessibility tree to exercise
@@ -78,25 +80,29 @@ for (const engine of [webkit, chromium]) {
 
   test(`${engine.name()} follows the old site's redirect even with a precached app`, { timeout: 60000 }, async (t) => {
     const release = await (await fetch(`${origin}/app/sw.js`)).text();
-    let oldSite = "";
-    let signedIn = false;
-    const server = createServer((request, res) => {
-      if (request.url === "/app/sw.js") {
-        res.writeHead(200, { "Content-Type": "text/javascript" });
-        res.end(release.replace("https://opensplit.eigeninteractive.com", oldSite));
-      } else if (request.url === "/" || signedIn || request.headers["x-opensplit-precache"]) {
+    let moved = false;
+    const server = createServer(async (request, res) => {
+      if (moved) {
+        const url = new URL(`https://opensplit.eigeninteractive.com${request.url}`);
+        const response = domainResponse(new Request(url), url);
+        assert.ok(response);
+        const location = response.headers.get("Location");
+        if (location) response.headers.set("Location", location.replace(primaryOrigin, origin));
+        res.writeHead(response.status, Object.fromEntries(response.headers));
+        res.end(await response.text());
+      } else if (request.url === "/app/sw.js") {
+        res.writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-store" });
+        res.end(release);
+      } else {
         res.writeHead(200, { "Content-Type": "text/html" });
         res.end("<title>Previous session</title>");
-      } else {
-        res.writeHead(301, { Location: origin + request.url });
-        res.end();
       }
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     t.after(() => server.close());
     const address = server.address();
     assert.ok(address && typeof address !== "string");
-    oldSite = `http://127.0.0.1:${address.port}`;
+    const oldSite = `http://127.0.0.1:${address.port}`;
     const context = await engine.launchPersistentContext("");
     t.after(() => context.close());
     const page = await context.newPage();
@@ -113,18 +119,24 @@ for (const engine of [webkit, chromium]) {
         });
       });
     });
-    signedIn = true;
-    await page.goto(`${oldSite}/app/`);
-    assert.equal(await page.title(), "Previous session");
-    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
-    await context.setOffline(true);
-    await page.goto(`${oldSite}/app/account`);
-    assert.equal(await page.title(), "Previous session");
-    await context.setOffline(false);
-    signedIn = false;
     const invite = "/app/join/abc_123?from=%2Fapp";
-    await page.goto(oldSite + invite, { waitUntil: "commit" });
-    assert.equal(page.url(), origin + invite);
+    await page.goto(oldSite + invite);
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+    assert.equal(await page.title(), "Previous session");
+    // Drive the update from outside the worker scope so the test survives
+    // the controlled tab navigating to the new origin during activation.
+    const site = await context.newPage();
+    await site.goto(oldSite);
+    moved = true;
+    await site.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration("/app/");
+      if (!registration) throw new Error("Missing old registration");
+      await registration.update();
+    });
+    await page.waitForURL(origin + invite, { waitUntil: "commit" });
+    await site.waitForFunction(async () => !(await navigator.serviceWorker.getRegistration("/app/")));
+    await site.goto(`${oldSite}/app/`, { waitUntil: "commit" });
+    assert.equal(site.url(), `${origin}/app/`);
   });
 
   test(`${engine.name()} opens and reopens a saved group through the installed worker`, { timeout: 90000 }, async (t) => {
