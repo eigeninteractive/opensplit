@@ -440,10 +440,11 @@ installed Android builds and `/app/sw.js` to retire cached web installations.
 Both paths run the Worker first. Other static files bypass Worker code.
 See the [runbook](runbook.md#domains-and-redirects) for the zone rules.
 
-The Worker serves the Flutter document for client routes such as
-`/app/join/<token>`. Missing bundle files and requests for missing resources
-in the app's static directories return 404. Cloudflare's built-in fallback
-would serve the site root or the 404 page for invite links.
+After static asset lookup, the Worker serves the Flutter document for
+navigations under `/app/`. Clients that omit `Sec-Fetch-Mode`, including
+invite preview crawlers, also get the document. Other fetch modes get a
+404 so missing scripts and resources don't load the shell. Flutter owns
+the route names.
 
 `site/_headers` carries cross-origin isolation for `/app/*` only — it is what
 lets `sqlite3.wasm` use `SharedArrayBuffer`, and the marketing pages at the root

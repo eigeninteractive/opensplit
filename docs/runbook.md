@@ -823,7 +823,7 @@ curl -sI $base/                                # 200, the landing page
 curl -sI $base/privacy                         # 200, not a redirect
 curl -sI $base/app/ | grep -i cross-origin     # both isolation headers
 curl -sI $base/app/g/does-not-exist-yet        # 200 and text/html: the shell
-curl -sI $base/app/missing.js                  # 404 for a missing asset
+curl -sI -H 'Sec-Fetch-Mode: no-cors' $base/app/missing.js  # 404 for a missing script
 curl -sI $base/.well-known/assetlinks.json     # 200 application/json, no redirect
 curl -s "$api_base/reference" | head -c 200    # currencies and categories
 ```

@@ -53,8 +53,8 @@ describe("the Worker is wired up", () => {
   });
 
   /** These run against `test/fixtures/assets`, not the real bundle — see vitest.config.ts. */
-  it.each(["/app/join/some-token", "/app/g/group/e/entry/edit?from=1", "/app/g/group.1/e/entry.2", "/app/welcome"])("serves the client shell for %s", async (path) => {
-    const response = await workerExports.default.fetch(`https://opensplit.test${path}`);
+  it.each(["/app/join/some-token", "/app/g/group/e/entry/edit?from=1", "/app/profile/john.doe", "/app/assets/manage", "/app/welcome"])("serves the client shell for navigation to %s", async (path) => {
+    const response = await workerExports.default.fetch(`https://opensplit.test${path}`, { headers: { "Sec-Fetch-Mode": "navigate" } });
 
     // 200 rather than 404: go_router reads the path and decides, and it can
     // only do that if the document arrives.
@@ -67,12 +67,18 @@ describe("the Worker is wired up", () => {
     expect(response.status).toBe(404);
   });
 
-  it.each(["missing.js?v=1", "main.dart.wasm", "version.json", "assets/NOTICES", "canvaskit/missing", "icons/missing.png"])("returns 404 for missing /app/%s", async (file) => {
-    const url = `https://opensplit.test/app/${file}`;
-    const response = await workerExports.default.fetch(url);
+  it("keeps the shell fallback when a client omits Fetch Metadata", async () => {
+    const response = await workerExports.default.fetch("https://opensplit.test/app/profile/john.doe");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("Client shell");
+  });
+
+  it.each(["no-cors", "cors", "same-origin"])("returns 404 for unmatched %s requests regardless of path", async (mode) => {
+    const headers = { "Sec-Fetch-Mode": mode };
+    const response = await workerExports.default.fetch("https://opensplit.test/app/missing.js?v=1", { headers });
     expect(response.status).toBe(404);
     expect(await response.text()).not.toContain("Client shell");
-    expect((await workerExports.default.fetch(url, { method: "HEAD" })).status).toBe(404);
+    expect((await workerExports.default.fetch("https://opensplit.test/app/assets/manage", { method: "HEAD", headers })).status).toBe(404);
   });
 
   it.each(["/nonsense", "/application", "/app-old/join/token", "/privacy/missing"])("keeps %s outside the app fallback", async (path) => {

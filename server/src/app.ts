@@ -83,14 +83,13 @@ app.get("/app/sw.js", async (c) => {
   });
 });
 
-// Cloudflare has already tried static assets. Reserve the bundle directories
-// and filenames for real files. Group and entry IDs under /g/ may contain dots.
+// Cloudflare has already tried static assets. Let Flutter handle navigations
+// and clients without Fetch Metadata, including invite preview crawlers.
 app.get("/app/*", async (c) => {
-  const path = c.req.path;
-  if (/^\/app\/(assets|canvaskit|icons)\//.test(path)) return c.notFound();
-  if (!path.startsWith("/app/g/") && path.includes(".")) return c.notFound();
+  const mode = c.req.header("Sec-Fetch-Mode");
+  if (mode && mode !== "navigate") return c.notFound();
 
-  const token = c.req.method === "GET" ? joinToken(path) : null;
+  const token = c.req.method === "GET" ? joinToken(c.req.path) : null;
   // An invite can expire or be revoked without the static shell changing.
   // Its preview must not reuse the shell's conditional response or ETag.
   const shell = await c.env.ASSETS.fetch(new Request(new URL("/app/", c.req.url), { headers: token ? undefined : c.req.raw.headers }));
