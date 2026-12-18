@@ -88,7 +88,7 @@ abstract interface class AuthService {
   /// one.
   Future<IdentityOutcome?> resumeIdentityRedirect();
 
-  /// Sends an eight-digit code to [email], attaching it to the current session
+  /// Sends a code to [email], attaching it to the current session
   /// if the address is free and starting a sign-in if it is not.
   Future<EmailFlow> sendEmailCode(String email);
 

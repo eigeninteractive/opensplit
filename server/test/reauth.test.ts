@@ -92,6 +92,25 @@ describe("deleting an account with an address", () => {
     const still = await call("/identity/session", account.token, { method: "GET" });
     expect(await still.json()).toMatchObject({ account: { id: account.id } });
   });
+
+  it("accepts the newly delivered code after a wrong attempt and a resend", async () => {
+    const account = await googleAccount("reauth-resend");
+    const send = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ id: "test" }));
+    const requestCode = () => call("/identity/reauth", account.token, { method: "POST" });
+    const verifyCode = (code: string) => call("/identity/reauth/verify", account.token, { method: "POST", body: { code } });
+
+    expect((await requestCode()).status).toBe(200);
+    const firstCode: string = JSON.parse(String(send.mock.calls[0]?.[1]?.body)).subject.slice(0, 8);
+    const wrongCode = `${firstCode[0] === "0" ? "1" : "0"}${firstCode.slice(1)}`;
+    expect((await verifyCode(wrongCode)).status).toBe(400);
+
+    expect((await requestCode()).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(2);
+    const lastCode: string = JSON.parse(String(send.mock.calls[1]?.[1]?.body)).subject.slice(0, 8);
+    const verified = await verifyCode(lastCode);
+    expect(verified.status).toBe(200);
+    expect(await verified.json()).toMatchObject({ account: { id: account.id } });
+  });
 });
 
 /**

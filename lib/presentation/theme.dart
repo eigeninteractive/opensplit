@@ -164,6 +164,9 @@ ThemeData buildTheme(Brightness brightness, [ColorScheme? dynamicScheme]) {
     iconButtonTheme: const IconButtonThemeData(
       variant: StyleVariant.material3Expressive,
     ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      variant: StyleVariant.material3Expressive,
+    ),
     inputDecorationTheme: fields,
     dropdownMenuTheme: DropdownMenuThemeData(inputDecorationTheme: fields),
   );

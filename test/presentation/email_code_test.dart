@@ -11,9 +11,14 @@ import 'package:opensplit_api/opensplit_api.dart' show Account, EmailFlow;
 final _guest = Account(id: 'guest', isAnonymous: true, email: null);
 
 void main() {
-  for (final linking in [false, true]) {
+  for (final (linking, code) in [
+    (false, '012345'),
+    (false, '01234567'),
+    (true, '012345'),
+    (true, '01234567'),
+  ]) {
     testWidgets(
-      '${linking ? 'account linking' : 'sign-in'} accepts an eight-digit code',
+      '${linking ? 'account linking' : 'sign-in'} accepts a ${code.length}-digit code',
       (tester) async {
         final controller = _EmailController(
           linking ? EmailFlow.linkPending : EmailFlow.signInPending,
@@ -47,17 +52,15 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Eight-digit code'), findsOneWidget);
-        expect(find.text('Six-digit code'), findsNothing);
         await tester.enterText(
-          find.widgetWithText(TextField, 'Eight-digit code'),
-          '01234567',
+          find.widgetWithText(TextField, 'Email code'),
+          code,
         );
         await tester.tap(find.text('Verify code'));
         await tester.pumpAndSettle();
 
         expect(controller.recorded.email, 'person@example.com');
-        expect(controller.recorded.code, '01234567');
+        expect(controller.recorded.code, code);
         expect(controller.recorded.verifiedFlow, controller.flow);
         expect(tester.takeException(), isNull);
       },

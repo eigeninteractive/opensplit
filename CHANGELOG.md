@@ -4,6 +4,13 @@ What changed in each version of the app, newest first. The format is
 [Semantic Versioning](https://semver.org/), and the file is kept by
 [cider](https://pub.dev/packages/cider): see "Versions" in docs/runbook.md.
 
+## [4.4.6] - 2026-12-18
+### Changed
+- Update primary action buttons and the invite loading indicator to Material 3 Expressive.
+
+### Fixed
+- Improve database reliability and pull-to-refresh on Android.
+
 ## [4.4.5] - 2026-12-18
 ### Security
 - Strengthened web sign-in and privacy protections.
@@ -233,6 +240,7 @@ What changed in each version of the app, newest first. The format is
 ### Added
 - The first build, to Play internal testing.
 
+[4.4.6]: https://github.com/eigeninteractive/opensplit/compare/v4.4.5...v4.4.6
 [4.4.5]: https://github.com/eigeninteractive/opensplit/compare/v4.4.4...v4.4.5
 [4.4.4]: https://github.com/eigeninteractive/opensplit/compare/v4.4.3...v4.4.4
 [4.4.3]: https://github.com/eigeninteractive/opensplit/compare/v4.4.2...v4.4.3

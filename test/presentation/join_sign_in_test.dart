@@ -24,12 +24,14 @@ class _PendingGuest extends SessionController {
 }
 
 class _Invites implements Invites {
+  final previewReady = Completer<void>();
   int previews = 0;
   int joins = 0;
 
   @override
   Future<api.LinkPreview> preview(String token) async {
     previews++;
+    await previewReady.future;
     return api.LinkPreview(
       kind: api.LinkKind.groupLink,
       groupId: 'trip',
@@ -71,9 +73,20 @@ void main() {
             sessionControllerProvider.overrideWith(() => guest),
             invitesProvider.overrideWithValue(invites),
           ],
-          child: const MaterialApp(home: JoinScreen(token: 'invite')),
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: child!,
+            ),
+            home: const JoinScreen(token: 'invite'),
+          ),
         ),
       );
+      final indicator = find.byType(LoadingIndicator);
+      expect(indicator, findsOneWidget);
+      expect(find.bySemanticsLabel('Opening this link'), findsOneWidget);
+      expect(TickerMode.valuesOf(tester.element(indicator)).enabled, isFalse);
+      invites.previewReady.complete();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue as guest'));
       await tester.pump();

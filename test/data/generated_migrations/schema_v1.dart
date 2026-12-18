@@ -61,7 +61,7 @@ class Currencies extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(code)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (code)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -231,7 +231,7 @@ class Groups extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -255,7 +255,7 @@ class Entries extends Table with TableInfo {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES "groups"(id)ON DELETE CASCADE',
+    $customConstraints: 'NOT NULL REFERENCES "groups"(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<String> kind = GeneratedColumn<String>(
     'kind',
@@ -434,7 +434,7 @@ class Entries extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -594,7 +594,7 @@ class Profiles extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -618,7 +618,7 @@ class Members extends Table with TableInfo {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES "groups"(id)ON DELETE CASCADE',
+    $customConstraints: 'NOT NULL REFERENCES "groups"(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<String> profileId = GeneratedColumn<String>(
     'profile_id',
@@ -697,7 +697,7 @@ class Members extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -751,7 +751,7 @@ class Categories extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -767,7 +767,7 @@ class EntryPayers extends Table with TableInfo {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES entries(id)ON DELETE CASCADE',
+    $customConstraints: 'NOT NULL REFERENCES entries(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<String> memberId = GeneratedColumn<String>(
     'member_id',
@@ -806,7 +806,7 @@ class EntryPayers extends Table with TableInfo {
 
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(entry_id, member_id)',
+    'PRIMARY KEY (entry_id, member_id)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -823,7 +823,7 @@ class EntryShares extends Table with TableInfo {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES entries(id)ON DELETE CASCADE',
+    $customConstraints: 'NOT NULL REFERENCES entries(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<String> memberId = GeneratedColumn<String>(
     'member_id',
@@ -875,7 +875,7 @@ class EntryShares extends Table with TableInfo {
 
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(entry_id, member_id)',
+    'PRIMARY KEY (entry_id, member_id)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -900,7 +900,7 @@ class GroupEvents extends Table with TableInfo {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES "groups"(id)ON DELETE CASCADE',
+    $customConstraints: 'NOT NULL REFERENCES "groups"(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<String> actorId = GeneratedColumn<String>(
     'actor_id',
@@ -908,7 +908,7 @@ class GroupEvents extends Table with TableInfo {
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints: 'NULL REFERENCES members(id)ON DELETE CASCADE',
+    $customConstraints: 'NULL REFERENCES members(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
     'created_at',
@@ -1025,7 +1025,7 @@ class GroupEvents extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -1041,7 +1041,7 @@ class EntryConflicts extends Table with TableInfo {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES entries(id)ON DELETE CASCADE',
+    $customConstraints: 'NOT NULL REFERENCES entries(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
     'group_id',
@@ -1049,7 +1049,7 @@ class EntryConflicts extends Table with TableInfo {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES "groups"(id)ON DELETE CASCADE',
+    $customConstraints: 'NOT NULL REFERENCES "groups"(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<String> attempted = GeneratedColumn<String>(
     'attempted',
@@ -1101,7 +1101,7 @@ class EntryConflicts extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(entry_id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (entry_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -1163,7 +1163,7 @@ class FxRates extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(as_of, currency)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (as_of, currency)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -1277,7 +1277,7 @@ class Outbox extends Table with TableInfo {
 
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(target, target_id)',
+    'PRIMARY KEY (target, target_id)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -1294,7 +1294,7 @@ class GroupCursors extends Table with TableInfo {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES "groups"(id)ON DELETE CASCADE',
+    $customConstraints: 'NOT NULL REFERENCES "groups"(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<int> seq = GeneratedColumn<int>(
     'seq',
@@ -1333,7 +1333,7 @@ class GroupCursors extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(group_id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (group_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -1387,7 +1387,7 @@ class FeedCursors extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(feed)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (feed)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -1441,7 +1441,7 @@ class SyncLeases extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(name)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (name)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -1495,7 +1495,7 @@ class SyncSessions extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }

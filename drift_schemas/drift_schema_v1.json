@@ -2003,7 +2003,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TRIGGER entries_fts_insert AFTER INSERT ON entries BEGIN INSERT INTO entries_fts (\"rowid\", description, notes) VALUES (new.\"rowid\", new.description, new.notes);END"
+          "sql": "CREATE TRIGGER entries_fts_insert AFTER INSERT ON entries BEGIN INSERT INTO entries_fts (\"rowid\", description, notes) VALUES (new.\"rowid\", new.description, new.notes); END"
         }
       ]
     },
@@ -2012,7 +2012,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TRIGGER entries_fts_delete AFTER DELETE ON entries BEGIN INSERT INTO entries_fts (entries_fts, \"rowid\", description, notes) VALUES ('delete', old.\"rowid\", old.description, old.notes);END"
+          "sql": "CREATE TRIGGER entries_fts_delete AFTER DELETE ON entries BEGIN INSERT INTO entries_fts (entries_fts, \"rowid\", description, notes) VALUES ('delete', old.\"rowid\", old.description, old.notes); END"
         }
       ]
     },
@@ -2021,7 +2021,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TRIGGER entries_fts_update AFTER UPDATE ON entries BEGIN INSERT INTO entries_fts (entries_fts, \"rowid\", description, notes) VALUES ('delete', old.\"rowid\", old.description, old.notes);INSERT INTO entries_fts (\"rowid\", description, notes) VALUES (new.\"rowid\", new.description, new.notes);END"
+          "sql": "CREATE TRIGGER entries_fts_update AFTER UPDATE ON entries BEGIN INSERT INTO entries_fts (entries_fts, \"rowid\", description, notes) VALUES ('delete', old.\"rowid\", old.description, old.notes); INSERT INTO entries_fts (\"rowid\", description, notes) VALUES (new.\"rowid\", new.description, new.notes); END"
         }
       ]
     },

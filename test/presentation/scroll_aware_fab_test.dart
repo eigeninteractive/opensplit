@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:opensplit/presentation/theme.dart';
 import 'package:opensplit/presentation/widgets/scroll_aware_fab.dart';
 
 void main() {
@@ -11,6 +12,7 @@ void main() {
     var presses = 0;
     await tester.pumpWidget(
       MaterialApp(
+        theme: buildTheme(Brightness.light),
         home: Scaffold(
           floatingActionButton: ScrollAwareFab(
             extended: extended,
