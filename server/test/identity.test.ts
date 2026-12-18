@@ -1,8 +1,9 @@
 import { env, exports as workerExports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { SESSION_LIFETIME } from "../src/auth";
 import { authBasePath } from "../src/paths";
 import { googleIdToken } from "./google";
-import { apiUrl, signInAsGuest } from "./session";
+import { apiUrl, randomIp, signInAsGuest } from "./session";
 
 /** The branches that decide whether somebody's ledger survives. */
 
@@ -148,20 +149,6 @@ describe("continuing with Google", () => {
     const body = (await response.json()) as Outcome;
     expect(body.token).toBeTruthy();
   });
-
-  it("sets an HttpOnly cookie for the web build", async () => {
-    const response = await continueWithGoogle(
-      await googleIdToken({
-        sub: "google-cookie",
-        email: "cookie@example.com",
-      }),
-    );
-
-    const cookie = response.headers.get("set-cookie") ?? "";
-    // JavaScript must not be able to read the session: the web build's
-    // defence against a compromised dependency is that it cannot.
-    expect(cookie.toLowerCase()).toContain("httponly");
-  });
 });
 
 describe("the email code flow", () => {
@@ -255,6 +242,62 @@ describe("the session", () => {
 
     expect(out.status).toBe(204);
     expect(await (await session(guest.token)).json()).toEqual({ account: null, token: null });
+  });
+});
+
+describe("browser session credentials", () => {
+  const browser = { Origin: env.APP_ORIGIN, "Sec-Fetch-Mode": "cors", "Sec-Fetch-Site": "same-origin" };
+
+  function cookieOnly(response: Response): string {
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("set-auth-token")).toBeNull();
+    const cookie = response.headers.getSetCookie().find((value) => value.includes("better-auth.session_token="));
+    expect(cookie).toMatch(/; HttpOnly(?:;|$)/i);
+    return cookie?.split(";", 1)[0] ?? "";
+  }
+
+  it("starts a guest session and refreshes its cookie without exposing a bearer token", async () => {
+    const guest = await workerExports.default.fetch(apiUrl("/identity/guest"), { method: "POST", headers: { ...browser, "CF-Connecting-IP": randomIp() } });
+    const cookie = cookieOnly(guest);
+    const { account, token } = (await guest.json()) as Outcome;
+    expect(token).toBeNull();
+    const expiresAt = Date.now() + SESSION_LIFETIME * 1000 - 2 * 24 * 60 * 60 * 1000;
+    await env.DB.prepare("update session set expires_at = ? where user_id = ?").bind(expiresAt, account.id).run();
+
+    // The cookie is enough to identify this as a browser session even on a
+    // same-origin GET from a browser that does not send Fetch Metadata.
+    const refreshed = await workerExports.default.fetch(apiUrl("/identity/session"), { headers: { Cookie: cookie } });
+    cookieOnly(refreshed);
+    expect(await refreshed.json()).toEqual({ account, token: null });
+  });
+
+  it("issues cookies for email sign-in and reauthentication", async () => {
+    const send = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ id: "test" }));
+    const email = "browser-cookie@example.com";
+    const post = (path: string, body: unknown, cookie?: string) =>
+      workerExports.default.fetch(apiUrl(`/identity/${path}`), {
+        method: "POST",
+        headers: { Origin: browser.Origin, "Content-Type": "application/json", "CF-Connecting-IP": randomIp(), ...(cookie ? { Cookie: cookie } : {}) },
+        body: JSON.stringify(body),
+      });
+    const latestCode = () => JSON.parse(String(send.mock.lastCall?.[1]?.body)).subject.slice(0, 8);
+    try {
+      const started = await post("email", { email });
+      expect(await started.json()).toEqual({ flow: "signInPending" });
+      const signedIn = await post("email/verify", { email, code: latestCode(), flow: "signInPending" });
+      const cookie = cookieOnly(signedIn);
+      const { account, token } = (await signedIn.json()) as Outcome;
+      expect(account.email).toBe(email);
+      expect(token).toBeNull();
+
+      expect((await post("reauth", {}, cookie)).status).toBe(200);
+      const reauthenticated = await post("reauth/verify", { code: latestCode() }, cookie);
+      expect(cookieOnly(reauthenticated)).not.toBe(cookie);
+      expect(await reauthenticated.json()).toEqual({ account, token: null });
+    } finally {
+      send.mockRestore();
+    }
   });
 });
 

@@ -25,12 +25,21 @@
 # has buttons (join a group, delete an account) that a page framing it could
 # trick somebody into pressing. frame-ancestors is the standard; X-Frame-Options
 # is for browsers that predate it.
+#
+# Watch browser diagnostics before enforcing resource restrictions. The release
+# bundles Flutter's renderers and fonts locally. Web push registration talks to
+# Firebase Installations and FCM. Keep diagnostics in the browser so invite URLs
+# and any other sensitive paths do not go to a reporting endpoint.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
   X-Frame-Options: DENY
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com; worker-src 'self' blob:
+
+/app/assets/NOTICES
+  Content-Type: text/plain; charset=utf-8
 
 # Cross-origin isolation, scoped to the client rather than to the origin.
 #

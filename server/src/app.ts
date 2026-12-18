@@ -48,11 +48,24 @@ for (const schema of [GroupSchema, GroupLinkSchema, AccountSchema, EntrySnapshot
   api.openAPIRegistry.register(schema.meta()?.id as string, schema);
 }
 
+// Identity, ledger and link responses are private by default. Public
+// reference routes set their own policy, including on conditional responses.
+app.use("/api/*", async (c, next) => {
+  await next();
+  if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
+});
+
 // Only the current contract reaches account and ledger services.
 app.use(`${apiBasePath}/*`, services);
 
 // Better Auth's own handler, only for the redirect Google sends the browser back to.
-app.on(["GET", "POST"], [`${authBasePath}/callback/*`, `${authBasePath}/error`], (c) => c.var.auth.handler(c.req.raw));
+app.on(["GET", "POST"], [`${authBasePath}/callback/*`, `${authBasePath}/error`], async (c) => {
+  const result = await c.var.auth.handler(c.req.raw);
+  const response = new Response(result.body, result);
+  response.headers.delete("set-auth-token");
+  response.headers.delete("access-control-expose-headers");
+  return response;
+});
 
 const health = () => ({ ok: true as const, service: "opensplit" as const, now: new Date().toISOString() });
 api.openapi(healthRoute, (c) => c.json(health(), 200));

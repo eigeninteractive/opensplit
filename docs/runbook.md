@@ -823,10 +823,31 @@ curl -sI $base/                                # 200, the landing page
 curl -sI $base/privacy                         # 200, not a redirect
 curl -sI $base/app/ | grep -i cross-origin     # both isolation headers
 curl -sI $base/app/g/does-not-exist-yet        # 200 and text/html: the shell
+curl -sI $base/app/assets/NOTICES              # text/plain with nosniff
 curl -sI -H 'Sec-Fetch-Mode: no-cors' $base/app/missing.js  # 404 for a missing script
 curl -sI $base/.well-known/assetlinks.json     # 200 application/json, no redirect
 curl -s "$api_base/reference" | head -c 200    # currencies and categories
 ```
+
+### Review the web content security policy
+
+`site/_headers` blocks framing and embedded objects, restricts base URLs and
+form submissions to the same origin, and sends the remaining resource policy
+in Report-Only mode. Inspect CSP messages in the browser console using the
+release bundle. Violation diagnostics stay in the browser so URLs containing
+invite tokens are never sent to a reporting service.
+
+Before enforcing the resource policy, check the public pages and the Flutter
+app in Chromium and WebKit. Include the launch and Retry controls, WebAssembly
+and SQLite storage, guest and email sign-in, the Google redirect, invite deep
+links, web push, and an offline reopen after an existing installation applies
+the normal Restart update. The app's inline launch code and Flutter-generated
+styles can produce reports. Resolve those before enforcement and keep inline
+script permissions narrow. The service worker versions its cached shell,
+SQLite worker and license notices with the header configuration so a
+header-only change reaches installed browsers at the next update.
+
+### Verify the backend
 
 `/api/health` confirms a Worker is responding. It does not check the
 deployed version or D1. A guest sign-in exercises D1 by writing a user and a session:

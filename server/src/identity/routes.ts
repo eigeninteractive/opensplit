@@ -292,9 +292,15 @@ async function ownAddress(db: DrizzleD1Database, session: { userId: string; isAn
   return (await db.select({ email: user.email }).from(user).where(eq(user.id, session.userId)).get())?.email ?? null;
 }
 
-/** Passes Better Auth's cookies through, and returns the bearer token it issued (null on the web). */
-function forward(c: Pick<Context, "header">, headers: Headers): string | null {
+/** Forwards cookies and gives the native client its bearer token. */
+function forward(c: Pick<Context, "header" | "req">, headers: Headers): string | null {
   for (const cookie of headers.getSetCookie()) c.header("Set-Cookie", cookie, { append: true });
+
+  // Android's installed clients send neither browser headers nor cookies.
+  // Origin covers sign-in POSTs from older browsers, and a cookie-authorized
+  // request must never be able to turn that cookie into a readable credential.
+  const request = c.req.raw.headers;
+  if (request.has("cookie") || request.has("origin") || request.has("sec-fetch-mode") || request.has("sec-fetch-site")) return null;
   return headers.get("set-auth-token");
 }
 

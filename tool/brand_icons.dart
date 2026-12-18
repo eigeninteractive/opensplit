@@ -50,25 +50,22 @@ void _webIcons() {
 /// the browser's own colour — and in a dark theme that tile is the brightest
 /// thing on the row.
 ///
-/// Written at 32px rather than the 16 the generator uses: every browser
-/// downsamples, none upsamples, and a tab on a HiDPI display asks for more
-/// than 16.
+/// The PNG is 32px for high-density tab strips. The ICO also carries 96px for
+/// search results so crawlers can use a larger image at the same URL.
 void _favicon() {
   // 0.88 of the box, which is more than an app icon gets. Nothing crops a
   // favicon, so padding would only make a mark that is already a few pixels
   // across smaller still.
-  final icon = _fill(_read('assets/icon/icon-foreground.png'), 0.88, 32);
+  final source = _read('assets/icon/icon-foreground.png');
+  final icon = _fill(source, 0.88, 32);
   File('site/favicon.png').writeAsBytesSync(encodePng(icon));
   stdout.writeln('brand_icons: site/favicon.png at 32px');
 
-  // Also as .ico, for everything that asks for /favicon.ico without reading
-  // the document first — crawlers, feed readers, link unfurlers. Every page
-  // declares its icons, so nothing of ours depends on this; what it stops is
-  // the request arriving and getting an answer that is not an image. With the
-  // single-page rewrite scoped to /app it would 404, and before that it was
-  // worse: 200, text/html, the whole app shell.
-  File('site/favicon.ico').writeAsBytesSync(encodeIco(icon));
-  stdout.writeln('brand_icons: site/favicon.ico at 32px');
+  final searchIcon = _fill(source, 0.88, 96);
+  File(
+    'site/favicon.ico',
+  ).writeAsBytesSync(IcoEncoder().encodeImages([searchIcon, icon]));
+  stdout.writeln('brand_icons: site/favicon.ico at 96px and 32px');
 }
 
 /// The status bar icon for a notification.
