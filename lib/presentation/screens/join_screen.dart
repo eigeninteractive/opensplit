@@ -211,11 +211,9 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
 
   Widget _body(ThemeData theme) {
     if (_loading) {
-      return const Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircularProgressIndicator(semanticsLabel: 'Opening this link'),
-        ],
+      return TickerMode(
+        enabled: !MediaQuery.disableAnimationsOf(context),
+        child: const LoadingIndicator(semanticsLabel: 'Opening this link'),
       );
     }
 

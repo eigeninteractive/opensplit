@@ -5,6 +5,9 @@ What changed in each version of the app, newest first. The format is
 [cider](https://pub.dev/packages/cider): see "Versions" in docs/runbook.md.
 
 ## [4.4.6] - 2026-12-18
+### Changed
+- Update primary action buttons and the invite loading indicator to Material 3 Expressive.
+
 ### Fixed
 - Improve database reliability and pull-to-refresh on Android.
 

@@ -238,7 +238,7 @@ class _SaveAccountFormState extends ConsumerState<SaveAccountForm> {
             keyboardType: TextInputType.number,
             autofillHints: const [AutofillHints.oneTimeCode],
             decoration: const InputDecoration(
-              labelText: 'Eight-digit code',
+              labelText: 'Email code',
               helperText: 'Check your email.',
             ),
           ),
