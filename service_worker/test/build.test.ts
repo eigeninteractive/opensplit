@@ -12,7 +12,9 @@ let root: string;
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "opensplit-sw-"));
+  writeFileSync(join(root, "_headers"), "/*\n  X-Content-Type-Options: nosniff\n");
   for (const path of [
+    "app/assets/NOTICES",
     "app/index.html",
     "app/flutter_bootstrap.js",
     "app/main.dart.js",
@@ -41,10 +43,24 @@ test("the precache is the whole client and its icons, and nothing of the static 
   for (const url of ["/app/", "/app/main.dart.js", "/app/main.dart.wasm", "/app/sqlite3.wasm", "/app/drift_worker.js", "/app/canvaskit/canvaskit.wasm", "/icons/Icon-192.png", "/favicon.svg"]) {
     assert.ok(worker().includes(`"${url}"`), url);
   }
-  assert.match(worker(), /require-corp-[a-f0-9]+/);
   for (const url of ['"/app/index.html"', '"/index.html"', "/terms/", ".symbols", "flutter_service_worker.js"]) {
     assert.ok(!worker().includes(url), url);
   }
+});
+
+test("a header-only change refreshes the shell, SQLite worker and notices", async () => {
+  const entry = (url: string) => worker().match(new RegExp(`\\{url:"${url}",revision:"([a-f0-9-]+)"\\}`))?.[1];
+  const urls = ["/app/", "/app/drift_worker.js", "/app/assets/NOTICES", "/app/main.dart.js"];
+  await buildServiceWorker(root, null);
+  const before = urls.map(entry);
+  assert.ok(before.every(Boolean));
+
+  writeFileSync(join(root, "_headers"), "/*\n  Content-Security-Policy-Report-Only: default-src 'self'\n");
+  await buildServiceWorker(root, null);
+  assert.deepEqual(
+    urls.map((url, index) => entry(url) !== before[index]),
+    [true, true, true, false],
+  );
 });
 
 test("the worker is one finished script, with nothing left for the build to fill in", async () => {

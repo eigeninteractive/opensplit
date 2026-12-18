@@ -4,6 +4,10 @@ What changed in each version of the app, newest first. The format is
 [Semantic Versioning](https://semver.org/), and the file is kept by
 [cider](https://pub.dev/packages/cider): see "Versions" in docs/runbook.md.
 
+## [4.4.5] - 2026-12-18
+### Security
+- Strengthened web sign-in and privacy protections.
+
 ## [4.4.4] - 2026-12-17
 ### Changed
 - OpenSplit has moved to opensplit.dev. Older invites still work. Sign in again on the web to see your synced groups. Web guest sessions do not transfer.
@@ -229,6 +233,7 @@ What changed in each version of the app, newest first. The format is
 ### Added
 - The first build, to Play internal testing.
 
+[4.4.5]: https://github.com/eigeninteractive/opensplit/compare/v4.4.4...v4.4.5
 [4.4.4]: https://github.com/eigeninteractive/opensplit/compare/v4.4.3...v4.4.4
 [4.4.3]: https://github.com/eigeninteractive/opensplit/compare/v4.4.2...v4.4.3
 [4.4.2]: https://github.com/eigeninteractive/opensplit/compare/v4.4.1...v4.4.2

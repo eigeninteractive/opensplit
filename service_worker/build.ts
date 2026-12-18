@@ -5,7 +5,9 @@
  *
  *   node build.ts --root=../build/web --config=../env/app.json
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -39,6 +41,11 @@ export function firebaseConfig(config: Record<string, unknown>): FirebaseConfig 
 
 /** Writes `<root>/app/sw.js` and returns how much it precaches. */
 export async function buildServiceWorker(root: string, firebase: FirebaseConfig | null): Promise<{ count: number; size: number }> {
+  // Workbox otherwise versions by content bytes. Refresh cached responses
+  // whose security or content-type headers can change without changing a file.
+  const headersRevision = createHash("sha256")
+    .update(readFileSync(join(root, "_headers")))
+    .digest("hex");
   const { manifestEntries, count, size, warnings } = await getManifest({
     globDirectory: root,
     // The client, and the root icons its document and manifest name. Never the
@@ -59,10 +66,11 @@ export async function buildServiceWorker(root: string, firebase: FirebaseConfig 
       (entries) => ({
         manifest: entries.map((entry) => {
           // Cloudflare redirects index.html. WebKit can reject a cached redirect on navigation.
-          if (entry.url === "app/index.html") return { ...entry, url: "/app/" };
-          // The worker bytes are unchanged, but existing caches have the old isolation headers.
-          if (entry.url === "app/drift_worker.js") return { ...entry, url: "/app/drift_worker.js", revision: `require-corp-${entry.revision}` };
-          return { ...entry, url: `/${entry.url}` };
+          const url = entry.url === "app/index.html" ? "/app/" : `/${entry.url}`;
+          if (url === "/app/" || url === "/app/drift_worker.js" || url === "/app/assets/NOTICES") {
+            return { ...entry, url, revision: `${entry.revision}-${headersRevision}` };
+          }
+          return { ...entry, url };
         }),
         warnings: [],
       }),

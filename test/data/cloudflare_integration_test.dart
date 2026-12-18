@@ -1219,8 +1219,11 @@ void _serving() {
     );
     // The app's buttons must not be pressable from inside another site.
     expect(
-      response.headers.value('content-security-policy'),
-      "frame-ancestors 'none'",
+      response.headers
+          .value('content-security-policy')
+          ?.split(';')
+          .map((directive) => directive.trim()),
+      contains("frame-ancestors 'none'"),
     );
     expect(response.headers.value('x-frame-options'), 'DENY');
   });

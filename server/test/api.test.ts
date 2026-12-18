@@ -68,6 +68,23 @@ beforeAll(async () => {
   zara = await signInAsGuest();
 });
 
+it("keeps account data and API refusals out of caches while reference data stays public", async () => {
+  const profiles = await call("/profiles", ravi);
+  expect(profiles.status).toBe(200);
+  expect(profiles.headers.get("Cache-Control")).toBe("no-store");
+  const denied = await call("/profiles", null);
+  expect(denied.status).toBe(401);
+  expect(denied.headers.get("Cache-Control")).toBe("no-store");
+
+  const reference = await call("/reference", null);
+  expect(reference.status).toBe(200);
+  const policy = reference.headers.get("Cache-Control");
+  expect(policy).toContain("public");
+  const unchanged = await call("/reference", null, { headers: { "If-None-Match": reference.headers.get("ETag") ?? "" } });
+  expect(unchanged.status).toBe(304);
+  expect(unchanged.headers.get("Cache-Control")).toBe(policy);
+});
+
 describe("without a session", () => {
   it("refuses every route in the sync surface", async () => {
     const pulled = await pullResponse(null, [{ groupId: freshId(), since: 0 }]);

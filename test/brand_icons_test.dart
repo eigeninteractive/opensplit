@@ -30,6 +30,19 @@ void main() {
             'on a tile — run `dart run tool/brand_icons.dart`',
       );
     });
+
+    test('the homepage declares a favicon large enough for search', () {
+      final homepage = File('site/index.html').readAsStringSync();
+      expect(homepage, contains('sizes="96x96 32x32" href="/favicon.ico"'));
+
+      final favicon = decodeIco(File('site/favicon.ico').readAsBytesSync());
+      expect(favicon, isNotNull);
+      expect(favicon!.frames.map((frame) => (frame.width, frame.height)), [
+        (96, 96),
+        (32, 32),
+      ]);
+      expect(favicon.getPixel(0, 0).a, 0);
+    });
   });
 
   group('the notification icon', () {

@@ -12,7 +12,10 @@ const origin = `http://127.0.0.1:${process.env.PORT ?? 8787}`;
 // Flutter paints into a canvas. Enable its accessibility tree to exercise
 // the actual controls without tying the test to a device's pixel coordinates.
 async function open(page: Page, path: string) {
-  await page.goto(`${origin}/app/${path}`);
+  const response = await page.goto(`${origin}/app/${path}`);
+  const policy = (await response?.headerValue("content-security-policy")) ?? "";
+  for (const directive of ["frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'", "form-action 'self'"]) assert.ok(policy.includes(directive), directive);
+  assert.match((await response?.headerValue("content-security-policy-report-only")) ?? "", /default-src 'self'/);
   await enableAccessibility(page);
 }
 
@@ -147,7 +150,11 @@ for (const engine of [webkit, chromium]) {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await open(page, "");
+    const guestResponse = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("/identity/guest"));
     await page.getByRole("button", { name: "Continue as guest" }).click();
+    const guest = await guestResponse;
+    assert.equal(guest.status(), 200);
+    assert.equal((await guest.json()).token, null);
     await page.getByRole("button", { name: "New group" }).click();
     // Flutter gives the DOM input focus before it attaches the editor.
     // Both fields start with autocorrect off until Flutter configures them.
@@ -173,6 +180,13 @@ for (const engine of [webkit, chromium]) {
     assert.deepEqual(errors, []);
   });
 }
+
+test("the bundled license notices are served as plain text", async () => {
+  const response = await fetch(`${origin}/app/assets/NOTICES`);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "text/plain; charset=utf-8");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+});
 
 test("WebKit can retry a failed launch and a blocked storage worker", { timeout: 90000 }, async (t) => {
   const context = await webkit.launchPersistentContext("", { serviceWorkers: "block", viewport: { width: 390, height: 844 } });
